@@ -4,7 +4,7 @@ Run after scan_to_pose.py (and its overlay check). From the scan's LiDAR depth m
 (confidence 2, 0.2-4 m from the phone) and RTK frame poses it writes, to --out-dir/import/:
 
   * scan_cloud.json  the 3D viewer's cloud (pos_b64/col_b64), voxel-averaged, x east / y up /
-                     z south in metres from the camera, origin in "georef" (orthometric heights);
+                     z south in meters from the camera, origin in "georef" (orthometric heights);
   * site_scan.png    a north-up top view (highest point per cell) on a lat/lon grid, for the map;
   * dem_<unit>_<date>.tif  a bare-ground DEM (see ground_dem()), orthometric, scan CRS + --vertical-epsg;
   * dem_preview.png  the DEM, water cells blue, camera red;
@@ -18,7 +18,7 @@ Ground model in the manifest's base_pose:
 So: run once, upload the DEM, run again with --dem-id.
 
 Water plane: --water-height (orthometric m, e.g. an RTK waterline point) or, by default, the 5th
-percentile of scan heights in the camera's view --water-window metres out. Over shallow clear water
+percentile of scan heights in the camera's view --water-window meters out. Over shallow clear water
 LiDAR may return the bed, so a surveyed waterline is better.
 
 Checks printed: low-point percentiles in view, a DEM height profile along the heading, and the
@@ -64,12 +64,12 @@ def geoid_separation(scan):
     return float(np.mean(rows))
 
 
-def scan_points(scan, frames, intr, shift, centre_xy, radius, geoid_n, depth=(0.2, 4.0)):
-    """Scan CRS x, y, orthometric z and BGR colour of the depth pixels within radius of centre_xy."""
+def scan_points(scan, frames, intr, shift, center_xy, radius, geoid_n, depth=(0.2, 4.0)):
+    """Scan CRS x, y, orthometric z and BGR color of the depth pixels within radius of center_xy."""
     f, cx, cy, iw = intr
     P, C = [], []
     for image, dmap, pos, R in frames:
-        if np.hypot(*(pos[:2] - shift[:2] - centre_xy)) > radius + 4:
+        if np.hypot(*(pos[:2] - shift[:2] - center_xy)) > radius + 4:
             continue
         d = cv2.imread(str(scan / "images" / dmap), cv2.IMREAD_UNCHANGED)
         cf = cv2.imread(str(scan / "images" / dmap.replace("DepthMap", "Confidence")), cv2.IMREAD_UNCHANGED)
@@ -80,7 +80,7 @@ def scan_points(scan, frames, intr, shift, centre_xy, radius, geoid_n, depth=(0.
         U, V, z = uu[ok] / ds, vv[ok] / ds, d[ok]
         W = pos + np.c_[(U - cx) / f * z, -(V - cy) / f * z, -z] @ R.T - shift   # OPF: x right, y up, z back
         W[:, 2] -= geoid_n
-        keep = np.hypot(W[:, 0] - centre_xy[0], W[:, 1] - centre_xy[1]) <= radius
+        keep = np.hypot(W[:, 0] - center_xy[0], W[:, 1] - center_xy[1]) <= radius
         P.append(W[keep])
         C.append(img[np.clip(V[keep].astype(int), 0, img.shape[0] - 1),
                      np.clip(U[keep].astype(int), 0, img.shape[1] - 1)])
@@ -90,7 +90,7 @@ def scan_points(scan, frames, intr, shift, centre_xy, radius, geoid_n, depth=(0.
 
 
 def view_low_points(enu, heading_deg, window=(2.0, 5.0), half_width_deg=25.0):
-    """Percentiles of the up coordinate of points in the camera's view wedge, window metres out."""
+    """Percentiles of the up coordinate of points in the camera's view wedge, window meters out."""
     az = np.degrees(np.arctan2(enu[:, 0], enu[:, 1])) % 360
     rng = np.hypot(enu[:, 0], enu[:, 1])
     sel = (np.abs((az - heading_deg + 180) % 360 - 180) < half_width_deg) & (rng > window[0]) & (rng < window[1])
@@ -120,7 +120,7 @@ def ground_dem(x, y, z, x0, y1, n, res, water_h, open_m=1.1, tol_m=0.15, fill_m=
     """Bare-ground DEM (n x n cells of res m, top-left corner x0, y1) from points x, y, z.
 
     1. each cell: the 10th-percentile height of its points (lowest returns, robust to strays);
-    2. objects narrower than open_m (box, pole, plants) removed: a grey opening of the
+    2. objects narrower than open_m (box, pole, plants) removed: a gray opening of the
        nearest-filled grid; a cell more than tol_m above the opened surface takes the opened value;
     3. cells below water_h raised to it (the creek as a flat surface, not the bed);
     4. empty cells within fill_m of data take the nearest cell; the rest are NaN.
@@ -334,7 +334,7 @@ def main():
                 "registration limits it to about 1 deg.\n"
                 + ("Water surface: surveyed." if a.water_height is not None else
                    "Water surface height: LiDAR over shallow clear water can return the bed, so the surface may be "
-                   "a few cm higher than drawn; water edges move by about 2-3x that error a few metres out."))
+                   "a few cm higher than drawn; water edges move by about 2-3x that error a few meters out."))
     manifest = {
         "device_id": a.device_id,
         "survey": {"name": a.name, "valid_from": a.valid_from, "valid_to": None, "base_pose": base,

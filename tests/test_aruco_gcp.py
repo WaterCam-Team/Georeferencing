@@ -97,13 +97,13 @@ class TestLocateInPix4dGeoidCorrection:
         """
         Patch the expensive parts (frame and depth reads, ArUco detector) and run
         locate_in_pix4d against a single synthetic frame with one marker at
-        the image centre.
+        the image center.
         """
         import aruco_gcp
 
         fake_depth = _make_depth_image(depth_m)
 
-        # Fake ArUco detector that always returns one marker at image centre
+        # Fake ArUco detector that always returns one marker at image center
         fake_corners = np.array([[[[128.0, 96.0], [130.0, 96.0],
                                     [130.0, 98.0], [128.0, 98.0]]]], dtype=np.float32)
         fake_ids = np.array([[7]])

@@ -30,8 +30,8 @@ log = logging.getLogger(__name__)
 # absorbed into the pose and cannot be detected. 4+ gives redundancy.
 MIN_GCPS = 4
 
-# Robust-loss knee (soft-L1) in METRES of ground error. The residuals being
-# minimised are ground distances in metres, so this is the error size above
+# Robust-loss knee (soft-L1) in METERS of ground error. The residuals being
+# minimized are ground distances in meters, so this is the error size above
 # which a point starts to be down-weighted (roughly 3 px at a few hundred m
 # range for a typical camera).
 GCP_F_SCALE_M = 0.5
@@ -40,7 +40,7 @@ GCP_F_SCALE_M = 0.5
 MISS_RESIDUAL_M = 1.0e3
 
 # Leave-one-out: flag a GCP if removing it moves any projected GCP by more
-# than this many metres.
+# than this many meters.
 LOO_SHIFT_FLAG_M = 2.0
 # ...and only if it is at least this many times larger than for every other
 # GCP (see _flag_leave_one_out).
@@ -124,7 +124,7 @@ class LeaveOneOut:
 
 @dataclass
 class PoseRefinement:
-    """Result of refine_pose_with_diagnostics (all distances in metres)."""
+    """Result of refine_pose_with_diagnostics (all distances in meters)."""
     ok: bool
     cam_lat: float
     cam_lon: float
@@ -153,7 +153,7 @@ def _ground_point_enu(g, K, R, proj, cam_e, cam_n, height_m):
 
 def _solve(K, gcps, x0, proj, bounds, free=None):
     """
-    Robust least squares on ground-distance residuals in METRES.
+    Robust least squares on ground-distance residuals in METERS.
 
     x is (lon, lat, height, heading, pitch, roll). free is a boolean mask over x:
     only those entries are solved and the rest stay at x0 (default: all free).
@@ -277,14 +277,14 @@ def refine_pose_with_diagnostics(
     camera, a small camera shift and a wrong heading/pitch can fit almost equally
     well, so the free fit can settle a few degrees off.
 
-    Minimises ground-distance residuals in METRES (east/north difference
+    Minimizes ground-distance residuals in METERS (east/north difference
     between each projected GCP pixel and its surveyed position, in a local
     azimuthal-equidistant frame), with a soft-L1 robust loss whose knee is
-    GCP_F_SCALE_M metres. Needs at least MIN_GCPS (4) points; with fewer the
+    GCP_F_SCALE_M meters. Needs at least MIN_GCPS (4) points; with fewer the
     pose is not redundantly determined and an outlier cannot be detected, so
     the initial pose is returned with ok=False.
 
-    Reports the per-GCP residual in metres and a leave-one-out check: each
+    Reports the per-GCP residual in meters and a leave-one-out check: each
     GCP is removed in turn, the pose re-solved, and the point is FLAGGED (not
     dropped) when it stands out by misfit or leverage (see
     _flag_leave_one_out). Flat ground is assumed; elev_m is
@@ -370,7 +370,7 @@ def refine_pose_from_gcps(
     Returns (cam_lat, cam_lon, height_m, R_3x3, rms_deg, heading_deg,
     pitch_deg, roll_deg). rms_deg is the RMS ground residual converted to
     degrees of latitude (rms_m / 111320) for existing callers; use
-    refine_pose_with_diagnostics for metres, per-point residuals and the
+    refine_pose_with_diagnostics for meters, per-point residuals and the
     leave-one-out report. If refinement fails (including fewer than MIN_GCPS
     points), returns the initial pose and NaN rms.
     """
@@ -428,7 +428,7 @@ def gcp_residuals(
 ) -> List[Tuple[float, float, float]]:
     """
     Compute per-GCP residuals: (error_lat_deg, error_lon_deg, error_m).
-    error_m is approximate horizontal error in metres at that location.
+    error_m is approximate horizontal error in meters at that location.
     """
     from pyproj import Proj
     from geo_core import pixel_to_world_flat

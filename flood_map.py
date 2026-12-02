@@ -425,7 +425,7 @@ def save_outputs(features, output_geojson, output_csv):
         json.dump(gj, f, indent=2)
     print(f"[SAVE] GeoJSON → {output_geojson}  ({len(features)} polygon(s))")
 
-    # CSV (all boundary points, labelled by image)
+    # CSV (all boundary points, labeled by image)
     with open(output_csv, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["image", "pixel_x", "pixel_y",
                                            "lat", "lon", "dist_m", "mode"])
@@ -737,7 +737,7 @@ def main():
     parser.add_argument("--calib", default=None,
                         help="calibration.json from camera_calibration.py")
     parser.add_argument("--height", type=float, default=5.0,
-                        help="Camera mounting height above ground in metres (default 5.0)")
+                        help="Camera mounting height above ground in meters (default 5.0)")
     parser.add_argument("--filter", default="*NIR-OFF*",
                         help="Filename glob for directory search (default '*NIR-OFF*')")
     parser.add_argument("--output", default="flood_boundary.geojson",

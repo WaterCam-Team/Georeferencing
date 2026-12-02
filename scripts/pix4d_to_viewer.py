@@ -254,16 +254,16 @@ scene.add(cloud);
 // Axes (small, at origin)
 scene.add(new THREE.AxesHelper(0.5));
 
-// Centre camera on bounding box
+// Center camera on bounding box
 geometry.computeBoundingBox();
 const bbox = geometry.boundingBox;
-const centre = new THREE.Vector3();
-bbox.getCenter(centre);
-controls.target.copy(centre);
+const center = new THREE.Vector3();
+bbox.getCenter(center);
+controls.target.copy(center);
 const size = new THREE.Vector3();
 bbox.getSize(size);
 const maxDim = Math.max(size.x, size.y, size.z);
-camera.position.copy(centre).add(new THREE.Vector3(0, maxDim * 0.6, maxDim * 1.1));
+camera.position.copy(center).add(new THREE.Vector3(0, maxDim * 0.6, maxDim * 1.1));
 camera.near = maxDim * 0.001;
 camera.far  = maxDim * 20;
 camera.updateProjectionMatrix();
@@ -360,7 +360,7 @@ def main():
     ap.add_argument("--max-points", type=int, default=300_000,
                     help="Maximum points (default: 300000)")
     ap.add_argument("--point-size", type=float, default=0.02,
-                    help="Initial point size in metres (default: 0.02)")
+                    help="Initial point size in meters (default: 0.02)")
     args = ap.parse_args()
 
     scan_dir = Path(args.scan_dir).resolve()

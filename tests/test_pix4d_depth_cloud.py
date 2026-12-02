@@ -39,7 +39,7 @@ def test_points_lie_depth_below_a_downward_camera(tmp_path):
     top_left = xyz[0]
     assert top_left[0] < 10.0 and top_left[1] > 20.0
     np.testing.assert_allclose(top_left[:2], [10.0 + (0 - 32) / 50 * 2, 20.0 - (0 - 24) / 50 * 2])
-    assert rgb[:, 0].min() > 150 and rgb[:, 2].max() < 60               # colours are RGB
+    assert rgb[:, 0].min() > 150 and rgb[:, 2].max() < 60               # colors are RGB
 
 
 def test_low_confidence_depth_is_dropped(tmp_path):

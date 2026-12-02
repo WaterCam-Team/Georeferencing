@@ -29,7 +29,7 @@ Example:
     ../.venv-geo-api/bin/python -I scripts/scan_to_pose.py \\
         --scan private/survey-006-<date>/scan --photo private/survey-006-<date>/photo.jpg \\
         --calibration calibration.json --unit-id UFO006 --out-dir private/survey-006-<date> \\
-        --check-csv private/survey-006-<date>/rtk.csv --check-point MOUNT_CENTRE
+        --check-csv private/survey-006-<date>/rtk.csv --check-point MOUNT_CENTER
 """
 import argparse
 import csv

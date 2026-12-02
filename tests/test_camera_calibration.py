@@ -24,7 +24,7 @@ def _board_texture(px=40, dark=0, light=255):
 def _render_views(out_dir, dark, light, blur=0, noise=0.0, seed=0):
     tex, px = _board_texture(dark=dark, light=light)
     rng = np.random.default_rng(seed)
-    # Board corners in metres (texture includes the margin square).
+    # Board corners in meters (texture includes the margin square).
     tw, th = tex.shape[1] / px * SQ, tex.shape[0] / px * SQ
     obj = np.array([[0, 0, 0], [tw, 0, 0], [tw, th, 0], [0, th, 0]], np.float64)
     src = np.array([[0, 0], [tex.shape[1], 0], [tex.shape[1], tex.shape[0]],

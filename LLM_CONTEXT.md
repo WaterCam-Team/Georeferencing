@@ -59,7 +59,7 @@ This is the one complete list of project files; README and the docs link here ra
 | `ufonet_geo/` | library | The shared package (also used by the API): `geometry`, `pose`, `terrain`, `ortho`. Change the math here. |
 | `camera_geometry.py` | library | Re-exports `ufonet_geo.geometry.build_rotation_matrix` for existing imports. |
 | `geo_core.py` | library | Re-exports pixel rays, flat-ground intersection, `pixel_to_world_flat` and `camera_elev_from_dem` from `ufonet_geo`. |
-| `gcp.py` | library | Load/save GCPs, `refine_pose_from_gcps` / `refine_pose_with_diagnostics` (≥4 GCPs, residuals in metres, leave-one-out flags), TPS warp `fit_tps_warp`. |
+| `gcp.py` | library | Load/save GCPs, `refine_pose_from_gcps` / `refine_pose_with_diagnostics` (≥4 GCPs, residuals in meters, leave-one-out flags), TPS warp `fit_tps_warp`. |
 | `vertical_datum.py` | library | Ellipsoid vs orthometric (EGM96/EGM2008/NAVD88) checks and `transform_height` — avoids mixing EXIF vs terrain vertical datums. |
 | `exif_imu.py` | library | Central EXIF GPS + IMU parsing (used by the georeferencing tools). |
 | `unit_config.py` | library | Per-unit sensor configuration loader (mount, heading, pitch/roll resolution); schema in `unit_config.example.json`. |
@@ -69,7 +69,7 @@ This is the one complete list of project files; README and the docs link here ra
 | `validate_georef.py` | core | Accuracy validation for a fixed-mount node photo against GCPs. |
 | `camera_calibration.py` | core | Checkerboard calibration, optional live capture, writes `calibration.json`. |
 | `aruco_gcp.py` | core | ArUco-marker GCP detection workflow. |
-| `label_gcp.py` | core | Manual pixel labelling of ArUco/GCP markers. |
+| `label_gcp.py` | core | Manual pixel labeling of ArUco/GCP markers. |
 | `planet_gcp_match.py` | core | GCP CSV by feature matching a field photo to a Planet ortho GeoTIFF. |
 | `planet_gcp_manual.py` | core | Manual fallback: click correspondences in field photo and Planet GeoTIFF. |
 | `drone_gcp_match.py` | core | GCP CSV by feature matching a field photo to a drone orthomosaic. |

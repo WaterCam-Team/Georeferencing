@@ -229,11 +229,11 @@ def main():
     ap.add_argument("--poses", default=None,
                     help="Camera poses CSV (default: inferred from DSM filename)")
     ap.add_argument("--expected-res", type=float, default=0.05,
-                    help="Expected grid resolution in metres (default: 0.05)")
+                    help="Expected grid resolution in meters (default: 0.05)")
     ap.add_argument("--z-min", type=float, default=100.0,
-                    help="Minimum plausible ellipsoidal elevation in metres (default: 100)")
+                    help="Minimum plausible ellipsoidal elevation in meters (default: 100)")
     ap.add_argument("--z-max", type=float, default=125.0,
-                    help="Maximum plausible ellipsoidal elevation in metres (default: 125)")
+                    help="Maximum plausible ellipsoidal elevation in meters (default: 125)")
     args = ap.parse_args()
 
     dsm_path = Path(args.dsm)

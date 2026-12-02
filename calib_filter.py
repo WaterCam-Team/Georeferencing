@@ -165,7 +165,7 @@ def load_calibration_gray(path: Union[str, os.PathLike[str]]) -> Optional[np.nda
     Load an image as single-channel uint8 for checkerboard detection.
 
     Matches the historical ``cv2.imread`` + ``BGR2GRAY`` path for ordinary
-    8-bit colour JPEGs, but also supports:
+    8-bit color JPEGs, but also supports:
 
     - Single-channel (already gray) inputs
     - BGRA (e.g. PNG with alpha)
@@ -432,15 +432,15 @@ def make_contact_sheet(image_paths: List[str],
         else:
             img = cv2.resize(img, thumb_size)
 
-        # Colour border: green = selected, red = rejected
-        colour = (0, 200, 0) if r.selected else (0, 0, 220)
+        # Color border: green = selected, red = rejected
+        color = (0, 200, 0) if r.selected else (0, 0, 220)
         cv2.rectangle(img, (0, 0),
-                      (thumb_size[0]-1, thumb_size[1]-1), colour, 6)
+                      (thumb_size[0]-1, thumb_size[1]-1), color, 6)
 
         # Verdict label
         verdict = "PASS" if r.selected else "FAIL"
         cv2.putText(img, verdict, (8, 22),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, colour, 2)
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2)
 
         # Key metrics in small text
         lines = [
@@ -747,7 +747,7 @@ def evaluate_directory(input_dir: str,
 # SECTION 9: CONFIGURATION & ENTRY POINT
 # ─────────────────────────────────────────────────────────────────────────────
 
-# Default checkerboard layout (interior corner counts; metres per square).
+# Default checkerboard layout (interior corner counts; meters per square).
 # Shared with ``calib_filter_sensor_tree`` — change here only.
 DEFAULT_BOARD_W = 24
 DEFAULT_BOARD_H = 17

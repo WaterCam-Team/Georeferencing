@@ -129,7 +129,7 @@ def _step_calibration(out_dir: Path) -> Path:
 
     print(
         "You need a folder of checkerboard images (see docs/GEOREFERENCING_PROCEDURE.md).\n"
-        "Enter interior corner counts (not squares) and square size in metres."
+        "Enter interior corner counts (not squares) and square size in meters."
     )
     img_dir = _prompt("Folder with calibration .jpg/.png images", "./calib_images")
     save_path = out_dir / "calibration.json"

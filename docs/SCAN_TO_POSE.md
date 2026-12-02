@@ -1,6 +1,6 @@
 # Camera pose from a Pix4DCatch scan (no surveyed targets)
 
-`scripts/survey_to_pose.py` needs ArUco targets with RTK-surveyed centres. When a site
+`scripts/survey_to_pose.py` needs ArUco targets with RTK-surveyed centers. When a site
 visit produced only an **RTK-fixed Pix4DCatch scan** of the camera's view (iPhone +
 viDoc, say), the scan itself can stand in for the targets: every scan frame has an RTK
 pose and a LiDAR depth map, so any feature the node camera also sees gets a surveyed 3D
@@ -40,7 +40,7 @@ Keep all of it under `private/<visit>/`: it holds site coordinates.
      at 2592x1944;
    - bootstrap spread well under 0.5 deg (this is noise only; see "Accuracy");
    - inlier azimuths and ranges make sense for what the photo shows;
-   - check point: the camera within a few tenths of a metre of it horizontally, at a
+   - check point: the camera within a few tenths of a meter of it horizontally, at a
      sensible height above it;
    - `mount_height_m` (camera above the 20th-percentile ground height 0.3-0.8 m around it)
      plausible for the mount. Tape it on site next time if you can.
@@ -69,7 +69,7 @@ Keep all of it under `private/<visit>/`: it holds site coordinates.
 
 `scan_to_pose.py`:
 
-1. SIFT features (CLAHE-equalised) in the node photo (20 000) and in every `--frame-step`-th
+1. SIFT features (CLAHE-equalized) in the node photo (20 000) and in every `--frame-step`-th
    scan frame (8 000 each). Scan frames are read in their **stored** orientation
    (`IMREAD_IGNORE_ORIENTATION`), which the depth maps and OPF intrinsics refer to.
 2. Per frame: Lowe ratio test (0.75), then a fundamental-matrix RANSAC (3 px) on
@@ -96,7 +96,7 @@ Keep all of it under `private/<visit>/`: it holds site coordinates.
 `scan_pose_overlay.py` back-projects the best-matched scan frames at full resolution and
 projects them through the **pose config** with `build_rotation_matrix`, `latlon_to_enu`
 and `project_to_pixels`: the same model the API uses. The match score is the correlation
-of blurred gradient magnitude (structure, not colour: the cameras differ) over the region
+of blurred gradient magnitude (structure, not color: the cameras differ) over the region
 the scan covers in the config's view, held fixed for every variant so scores compare.
 
 ## Accuracy
@@ -104,7 +104,7 @@ the scan covers in the config's view, held fixed for every variant so scores com
 - The bootstrap spread (typically 0.1 deg, 1-2 cm) is the noise of the matches only.
 - The scan's own registration limits the real accuracy: Pix4DCatch frame orientation
   sigmas are about 1 deg and RTK positions 1-3 cm. Expect about +-1 deg in heading and
-  pitch for features a few metres away, better when matches span a wide field of view and
+  pitch for features a few meters away, better when matches span a wide field of view and
   several depths.
 - Matches come only from textured surfaces (banks, walls, rocks, vegetation); water and
   sky give none. Low photo coverage (~20%) is normal for a creek view; widely spread

@@ -19,7 +19,7 @@ DEPENDENCIES:
 ALGORITHM:
     1. Load images (optionally downscaled for speed)
     2. Detect SIFT features in each image
-    3. Initialise reconstruction from the best-matched image pair
+    3. Initialize reconstruction from the best-matched image pair
        (Essential matrix → camera poses → triangulate seed points)
     4. Add each remaining image incrementally:
          - Match features to already-reconstructed 3D points (PnP)
@@ -163,7 +163,7 @@ def match_pair(descs_a, descs_b, ratio=0.75):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# SECTION 5: INITIALISE RECONSTRUCTION FROM BEST PAIR
+# SECTION 5: INITIALIZE RECONSTRUCTION FROM BEST PAIR
 # ─────────────────────────────────────────────────────────────────────────────
 
 def find_best_seed_pair(features, n_images):
@@ -187,7 +187,7 @@ def find_best_seed_pair(features, n_images):
             pts_a = np.float32([kps_a[m].pt for m in matches[:, 0]])
             pts_b = np.float32([kps_b[m].pt for m in matches[:, 1]])
             E, mask = cv2.findEssentialMat(
-                pts_a, pts_b, focal=1.0, pp=(0, 0),   # normalised coords later
+                pts_a, pts_b, focal=1.0, pp=(0, 0),   # normalized coords later
                 method=cv2.RANSAC, prob=0.999, threshold=1.0
             )
             if mask is None:
@@ -218,7 +218,7 @@ def init_reconstruction(i, j, features, K, K_inv):
     pts_a = np.float64([kps_a[m].pt for m in matches[:, 0]])
     pts_b = np.float64([kps_b[m].pt for m in matches[:, 1]])
 
-    # Normalise to use findEssentialMat with the real K
+    # Normalize to use findEssentialMat with the real K
     pts_an = cv2.undistortPoints(pts_a.reshape(-1, 1, 2), K,
                                   np.zeros(5)).reshape(-1, 2)
     pts_bn = cv2.undistortPoints(pts_b.reshape(-1, 1, 2), K,
@@ -334,7 +334,7 @@ def add_image(new_idx, features, poses, pts3d, obs, kp_to_pt, K,
 
     print(f"  [PnP] Image {new_idx}: registered  ({len(inliers)} PnP inliers)")
 
-    # Triangulate new points from this image + each registered neighbour
+    # Triangulate new points from this image + each registered neighbor
     obs.setdefault(new_idx, {})
     kp_to_pt.setdefault(new_idx, {})
     new_pts_count = 0
@@ -405,15 +405,15 @@ def add_image(new_idx, features, poses, pts3d, obs, kp_to_pt, K,
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# SECTION 7: POINT CLOUD COLOURING
+# SECTION 7: POINT CLOUD COLORING
 # ─────────────────────────────────────────────────────────────────────────────
 
-def colour_points(pts3d, poses, obs, images):
+def color_points(pts3d, poses, obs, images):
     """
-    Assign each 3D point the average RGB colour from all images that observe it.
+    Assign each 3D point the average RGB color from all images that observe it.
     Returns (N, 3) uint8 array.
     """
-    colours = np.zeros((len(pts3d), 3), dtype=np.float64)
+    colors = np.zeros((len(pts3d), 3), dtype=np.float64)
     counts  = np.zeros(len(pts3d), dtype=int)
 
     for img_idx, pt_obs in obs.items():
@@ -433,20 +433,20 @@ def colour_points(pts3d, poses, obs, images):
             v = int(round(p2[1] / p2[2]))
             if 0 <= u < w and 0 <= v < h:
                 bgr = img[v, u].astype(np.float64)
-                colours[pt_idx] += bgr[::-1]   # BGR → RGB
+                colors[pt_idx] += bgr[::-1]   # BGR → RGB
                 counts[pt_idx] += 1
 
     mask = counts > 0
-    colours[mask] /= counts[mask, None]
-    colours[~mask] = [180, 180, 180]
-    return colours.astype(np.uint8)
+    colors[mask] /= counts[mask, None]
+    colors[~mask] = [180, 180, 180]
+    return colors.astype(np.uint8)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
 # SECTION 8: PLY EXPORT
 # ─────────────────────────────────────────────────────────────────────────────
 
-def save_ply(path, pts3d, colours):
+def save_ply(path, pts3d, colors):
     """Write a binary PLY point cloud (positions + RGB)."""
     n = len(pts3d)
     header = (
@@ -458,22 +458,22 @@ def save_ply(path, pts3d, colours):
     )
     with open(path, "w") as f:
         f.write(header)
-        for (x, y, z), (r, g, b) in zip(pts3d, colours):
+        for (x, y, z), (r, g, b) in zip(pts3d, colors):
             f.write(f"{x:.6f} {y:.6f} {z:.6f} {r} {g} {b}\n")
     print(f"[PLY] Saved {n} points to {path}")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# SECTION 9: VISUALISATION
+# SECTION 9: VISUALIZATION
 # ─────────────────────────────────────────────────────────────────────────────
 
 def draw_camera_frustum(ax, R, t, K, img_w, img_h, scale=0.3, color="blue"):
     """
     Draw a small camera frustum in world coordinates.
     R, t : world→camera transform  (world pt → R @ pt + t)
-    Camera centre in world = -R.T @ t
+    Camera center in world = -R.T @ t
     """
-    # Camera centre
+    # Camera center
     Rw = R.T
     tw = -Rw @ t
     cam_center = tw
@@ -493,7 +493,7 @@ def draw_camera_frustum(ax, R, t, K, img_w, img_h, scale=0.3, color="blue"):
     dirs_world = (Rw @ corners_px.T).T   # (4, 3)
     corners_world = cam_center + scale * dirs_world
 
-    # Draw four edges from camera centre to corners
+    # Draw four edges from camera center to corners
     for c in corners_world:
         ax.plot([cam_center[0], c[0]],
                 [cam_center[1], c[1]],
@@ -505,18 +505,18 @@ def draw_camera_frustum(ax, R, t, K, img_w, img_h, scale=0.3, color="blue"):
             color=color, linewidth=0.8, alpha=0.6)
 
 
-def visualise(pts3d, colours, poses, K, img_w, img_h,
+def visualize(pts3d, colors, poses, K, img_w, img_h,
               title="3D Reconstruction"):
     """
     Interactive 3D scatter of the point cloud + camera frustums.
     """
     # Outlier removal: keep points within 3 std of median distance
-    centre = np.median(pts3d, axis=0)
-    dists  = np.linalg.norm(pts3d - centre, axis=1)
+    center = np.median(pts3d, axis=0)
+    dists  = np.linalg.norm(pts3d - center, axis=1)
     thresh = np.median(dists) + 3 * dists.std()
     keep   = dists < thresh
     pts_v  = pts3d[keep]
-    col_v  = colours[keep] / 255.0
+    col_v  = colors[keep] / 255.0
 
     fig = plt.figure(figsize=(12, 8))
     ax  = fig.add_subplot(111, projection="3d")
@@ -604,7 +604,7 @@ def main():
     print(f"\n=== Detecting features ===")
     features = detect_features(images)
 
-    # ── Initialise reconstruction from seed pair ─────────────────────────────
+    # ── Initialize reconstruction from seed pair ─────────────────────────────
     print(f"\n=== Finding best seed pair ===")
     si, sj, _, _, _ = find_best_seed_pair(features, n)
     if si < 0:
@@ -612,7 +612,7 @@ def main():
                  "Check that images overlap sufficiently.")
     print(f"[SEED] Best pair: images {si} and {sj}")
 
-    print(f"\n=== Initialising reconstruction ===")
+    print(f"\n=== Initializing reconstruction ===")
     poses, pts3d, obs, kp_to_pt = init_reconstruction(si, sj, features, K, K_inv)
 
     # ── Add remaining images incrementally ───────────────────────────────────
@@ -627,18 +627,18 @@ def main():
     print(f"  Registered cameras : {len(poses)} / {n}")
     print(f"  3D points          : {len(pts3d)}")
 
-    # ── Colour the point cloud ────────────────────────────────────────────────
-    print(f"\n=== Colouring point cloud ===")
-    colours = colour_points(pts3d, poses, obs, images)
+    # ── Color the point cloud ────────────────────────────────────────────────
+    print(f"\n=== Coloring point cloud ===")
+    colors = color_points(pts3d, poses, obs, images)
 
     # ── Save PLY ─────────────────────────────────────────────────────────────
     if args.output:
-        save_ply(args.output, pts3d, colours)
+        save_ply(args.output, pts3d, colors)
 
-    # ── Visualise ────────────────────────────────────────────────────────────
+    # ── Visualize ────────────────────────────────────────────────────────────
     if not args.no_display:
         title = f"3D Reconstruction — {len(pts3d)} pts, {len(poses)} cameras"
-        visualise(pts3d, colours, poses, K, img_w, img_h, title)
+        visualize(pts3d, colors, poses, K, img_w, img_h, title)
 
 
 if __name__ == "__main__":

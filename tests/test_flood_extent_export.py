@@ -201,7 +201,7 @@ def test_export_geotiff_flood_inside_polygon(tmp_path):
     export_geotiff(ring, out, resolution_deg=0.001)
     with rasterio.open(out) as src:
         data = src.read(1)
-        # Centre pixel should be inside the square → flood (1)
+        # Center pixel should be inside the square → flood (1)
         cy, cx = data.shape[0] // 2, data.shape[1] // 2
         assert data[cy, cx] == 1
 

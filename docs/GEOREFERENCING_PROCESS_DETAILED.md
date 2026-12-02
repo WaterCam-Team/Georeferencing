@@ -72,7 +72,7 @@ python georeference_terrain.py photo.jpg \
 
 Add `--las your.las` and/or `--las-crs EPSG` when using LiDAR. If CRS is missing from the LAS file, **`--las-crs` is required** for correct placement.
 
-- **`--height-above-ground`:** metres from the ground surface under the camera to the camera. The tool sets camera elevation = **terrain elevation at (lat, lon) + this value**.
+- **`--height-above-ground`:** meters from the ground surface under the camera to the camera. The tool sets camera elevation = **terrain elevation at (lat, lon) + this value**.
 
 If you must use absolute **`--elev`** (e.g. from EXIF), set **`--camera-elev-datum`** and **`--terrain-vertical-datum`** per dataset docs. The script prints **diagnostics** (camera vs local terrain, datum conversion warnings).
 
