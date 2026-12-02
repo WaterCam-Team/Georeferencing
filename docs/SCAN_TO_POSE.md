@@ -149,7 +149,8 @@ What it needs beyond the usual inputs:
 Read the output: thousands of direction pairs and a median residual well under 1 deg are
 normal; the **frame-to-frame spread** (a solve from each frame alone) is the honest accuracy
 figure, since nearby features carry parallax. The overlay sweep (averaged over the three
-nearest well-matched frames) must peak at `+0.0` in every row, or within that spread, and in the checkerboard image the shoreline and tree line must run straight across the
+nearest well-matched frames) must peak at `+0.0` in every row, or within that spread, and in
+the checkerboard image the shoreline and tree line must run straight across the
 squares. Then run `scan_survey_package.py` as usual: it takes the method and accuracy text
 for the manifest from the report.
 

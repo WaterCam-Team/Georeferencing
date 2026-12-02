@@ -113,3 +113,23 @@ def test_angle_errors_are_zero_for_the_true_rotation():
     B = rng.normal(size=(20, 3))
     B /= np.linalg.norm(B, axis=1)[:, None]
     assert np.allclose(angle_errors(R, B, B @ R.T), 0.0, atol=1e-7)
+
+
+def test_heading_spread_is_wrap_safe():
+    from scan_rotation_pose import angle_spread
+    assert angle_spread([359.9, 0.1, 359.8, 0.2]) < 0.2
+    assert abs(angle_spread([10.0, 12.0]) - 1.0) < 0.01
+
+
+def test_mirrored_orientations_are_refused():
+    with pytest.raises(ValueError):
+        upright(np.zeros((4, 6), np.uint8), 5)
+
+
+def test_outputs_outside_private_are_refused(monkeypatch, tmp_path):
+    import scan_rotation_pose as srp
+    monkeypatch.setattr(sys, "argv", ["scan_rotation_pose.py", "--scan", str(tmp_path), "--photo", "p.jpg",
+                                      "--calibration", "c.json", "--camera-alt", "100", "--camera-lat", "43",
+                                      "--camera-lon", "-76", "--unit-id", "U", "--out-dir", str(tmp_path)])
+    with pytest.raises(SystemExit, match="private"):
+        srp.main()

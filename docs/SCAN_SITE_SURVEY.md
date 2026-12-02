@@ -49,7 +49,8 @@ Ellipsoidal height`), and notes.
 
 Follow [SCAN_TO_POSE.md](SCAN_TO_POSE.md): `scan_to_pose.py`, then `scan_pose_overlay.py`
 (the sweep must peak at 0 in all three rows). When the camera looks beyond the scan's depth
-(across water at a far bank), use `scan_rotation_pose.py` from the same doc instead. It writes `pose_config_<unit>_<date>.json` and
+(across water at a far bank), use `scan_rotation_pose.py` from the same doc instead. It
+writes `pose_config_<unit>_<date>.json` and
 `scan_pose_report_<unit>_<date>.json`, both used below. Don't upload the pose config on its
 own yet; step 5 does it with the right ground model.
 
@@ -91,7 +92,8 @@ is NAVD88 via GEOID18), the datum of the 3D viewer and `camera_alt_m`.
 from the camera the API maps water. 5 m suits a camera close above its bank. For a view across
 water, look at the printed `API ground lookup` rows: the range should cover the water the photo
 shows. The error grows with distance (at 30 m, 0.2 deg of pitch moves an edge by about 1.5 m;
-and for a camera 2.2 m above the water a 2 cm water-height error moves it by about 0.3 m at 30 m), so choose the smallest range
+and for a camera 2.2 m above the water a 2 cm water-height error moves it by about 0.3 m at
+30 m), so choose the smallest range
 that covers the water you care about and say so in the survey's notes.
 
 **The water plane** is `--water-height` (a surveyed waterline point, orthometric) or else the

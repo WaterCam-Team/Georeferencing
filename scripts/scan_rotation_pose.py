@@ -95,6 +95,13 @@ def solve_rotation(B: np.ndarray, W: np.ndarray, thr_deg: float = 1.0, iters: in
     return R, best
 
 
+def angle_spread(values_deg) -> float:
+    """Standard deviation of angles in degrees, wrap-safe (359.9 and 0.1 are 0.2 apart)."""
+    v = np.radians(np.asarray(values_deg, float))
+    r = np.hypot(np.cos(v).mean(), np.sin(v).mean())
+    return float(np.degrees(np.sqrt(-2.0 * np.log(max(min(r, 1.0), 1e-12)))))
+
+
 def photo_bearings(pts: np.ndarray, K: np.ndarray, D: np.ndarray) -> np.ndarray:
     """Unit directions in the OpenCV camera frame (x right, y down, z forward)."""
     xn = cv2.undistortPoints(np.asarray(pts, np.float64).reshape(-1, 1, 2), K, D).reshape(-1, 2)
@@ -116,6 +123,8 @@ def scan_bearings(pts: np.ndarray, intr, R_frame: np.ndarray) -> np.ndarray:
 
 def upright(img: np.ndarray, orientation: int) -> np.ndarray:
     """The image as a viewer shows it (EXIF orientation 1, 3, 6 or 8)."""
+    if orientation not in (1, 3, 6, 8):
+        raise ValueError(f"EXIF orientation {orientation} not handled (mirrored)")
     return {1: lambda a: a, 3: lambda a: cv2.rotate(a, cv2.ROTATE_180),
             6: lambda a: cv2.rotate(a, cv2.ROTATE_90_CLOCKWISE),
             8: lambda a: cv2.rotate(a, cv2.ROTATE_90_COUNTERCLOCKWISE)}[orientation](img)
@@ -181,6 +190,9 @@ def match_frames(photo_gray, K, D, scan: Path, frames, intr, idx, rows, match, m
         if g1 is None:
             continue
         o = exif_orientation(path)
+        if o not in (1, 3, 6, 8):
+            log(f"  {image}: skipped (EXIF orientation {o} is mirrored)")
+            continue
         k0, ku, c = match(band, upright(g1, o))
         keep = c > min_conf
         k0 = (k0[keep] + [0, r0]) / s0
@@ -265,7 +277,12 @@ def main():
     for p in [a.out_dir] + ([a.overlay] if a.overlay else []):
         if not str(Path(p).resolve()).startswith(str(private) + os.sep):
             raise SystemExit(f"{p}: outputs must be under private/ (they hold site coordinates)")
-    rows = tuple(float(x) for x in a.photo_rows.split(","))
+    try:
+        rows = tuple(float(x) for x in a.photo_rows.split(","))
+        assert len(rows) == 2 and 0.0 <= rows[0] < rows[1] <= 1.0
+    except (ValueError, AssertionError):
+        raise SystemExit("--photo-rows takes two fractions, e.g. 0,0.5 (top half), first < second")
+    match = None if a.from_pairs else make_matcher()   # fails fast if kornia or its weights are missing
 
     frames, intr, shift, crs = load_scan(a.scan, a.frame_step)
     to_grid = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
@@ -322,8 +339,8 @@ def main():
         raise SystemExit("no scan frames near the camera: is the camera point right, or raise --max-dist")
 
     cal = json.load(open(a.calibration))
-    K = np.array(cal["K"], float)
-    D = np.array(cal["D"], float).ravel()
+    K = np.array(cal.get("K") or cal.get("camera_matrix"), float)
+    D = np.array(cal.get("D") or cal.get("dist_coeffs"), float).ravel()
     photo = cv2.imread(str(a.photo))
     if photo is None:
         raise SystemExit(f"can't read {a.photo}")
@@ -331,12 +348,17 @@ def main():
         raise SystemExit(f"photo is {photo.shape[1]}x{photo.shape[0]}, calibration is {cal['img_size']}")
     if a.from_pairs:
         z = np.load(a.from_pairs)
+        if "frame_step" in z and (int(z["frame_step"]) != a.frame_step or int(z["n_frames"]) != len(frames)):
+            raise SystemExit(f"{a.from_pairs} was made with --frame-step {int(z['frame_step'])} "
+                             f"({int(z['n_frames'])} frames); use the same --scan and --frame-step")
         fid, B, W = z["frame"].astype(int), z["photo_dirs"], z["scene_dirs"]
+        if len(B) < 3 or fid.max() >= len(frames):
+            raise SystemExit(f"{a.from_pairs}: no usable pairs for this scan")
         pairs = [(int(i), B[fid == i]) for i in sorted(set(fid))]
         print(f"reusing {len(B)} direction pairs from {a.from_pairs}")
     else:
         pairs = match_frames(cv2.cvtColor(photo, cv2.COLOR_BGR2GRAY), K, D, a.scan, frames, intr, idx, rows,
-                             make_matcher(), min_inliers=a.min_frame_matches)
+                             match, min_inliers=a.min_frame_matches)
         if not pairs:
             raise SystemExit("no frame matched the photo well enough (check --photo-rows, --azimuth, --max-dist)")
         fid = np.concatenate([[p[0]] * len(p[1]) for p in pairs])
@@ -350,11 +372,19 @@ def main():
         m = (fid == i) & inl
         if m.sum() >= 30:
             per.append((i, int(m.sum()), *angles(kabsch(B[m], W[m]).T, G2E)[:3]))
-    sd = np.array([p[2:] for p in per]).std(0) if len(per) > 1 else np.full(3, float("nan"))
+    if inl.sum() < max(20, a.min_frame_matches):
+        raise SystemExit(f"only {int(inl.sum())} consistent directions: too few to trust a pose "
+                         "(check --photo-rows, --azimuth, --max-dist, or the photo)")
+    if len(per) > 1:
+        arr = np.array([p[2:] for p in per])
+        sd = np.array([angle_spread(arr[:, 0]), arr[:, 1].std(), arr[:, 2].std()])
+    else:
+        sd = np.full(3, float("nan"))
+    fmt = lambda v: "n/a" if math.isnan(v) else f"{v:.2f}"  # noqa: E731
     print(f"{len(B)} direction pairs from {len(pairs)} frames; {int(inl.sum())} inliers, median "
           f"{np.median(err[inl]):.2f} deg")
     print(f"heading {heading:.2f}  pitch {pitch:.2f}  roll {roll:.2f} deg; frame-to-frame spread "
-          f"{sd[0]:.2f} / {sd[1]:.2f} / {sd[2]:.2f} deg ({len(per)} frames)")
+          f"{fmt(sd[0])} / {fmt(sd[1])} / {fmt(sd[2])} deg ({len(per)} frames)")
 
     lon, lat = Transformer.from_crs(crs, "EPSG:4326", always_xy=True).transform(e, n)
     mount_h = a.height_above_point
@@ -366,12 +396,16 @@ def main():
         "height_above_point_m": a.height_above_point,
         "heading_deg": heading, "pitch_deg": pitch, "roll_deg": roll, "roll_fit_residual": float(rresid),
         "meridian_convergence_deg": Proj(crs).get_factors(lon, lat).meridian_convergence,
-        "ground_at_base_ellipsoid_m": point_h if a.height_above_point else None, "mount_height_m": mount_h,
+        # the point is the ground only when the camera is above it (not when it was taken at the lens)
+        "ground_at_base_ellipsoid_m": point_h if (a.height_above_point or 0) > 0 else None,
+        "mount_height_m": mount_h,
         "pairs": int(len(B)), "inliers": int(inl.sum()), "frames_matched": len(pairs),
         "residual_median_deg": float(np.median(err[inl])),
+        # the inlier residual in photo pixels (not held out); scan_survey_package falls back to this field
         "heldout_median_px": float(math.radians(np.median(err[inl])) * K[0, 0]),
-        "bootstrap_sd": {"heading_deg": float(sd[0]), "pitch_deg": float(sd[1]), "roll_deg": float(sd[2]),
-                         "position_m": None},
+        "bootstrap_sd": {"heading_deg": None if math.isnan(sd[0]) else float(sd[0]),
+                         "pitch_deg": None if math.isnan(sd[1]) else float(sd[1]),
+                         "roll_deg": None if math.isnan(sd[2]) else float(sd[2]), "position_m": None},
         "per_frame": [{"frame": frames[p[0]][0], "inliers": p[1], "heading_deg": p[2], "pitch_deg": p[3],
                        "roll_deg": p[4]} for p in per],
         "photo_rows": list(rows), "max_dist_m": a.max_dist, "azimuth_filter": a.azimuth,
@@ -387,11 +421,15 @@ def main():
         + ". Checked by warping scan frames into the photo.")
     report["accuracy_text"] = (
         f"Pose: {int(inl.sum())} matched directions, {np.median(err[inl]):.2f} deg median residual; "
-        f"frame-to-frame spread {sd[0]:.1f} deg heading, {sd[1]:.1f} deg pitch, {sd[2]:.1f} deg roll; "
+        + (f"frame-to-frame spread {sd[0]:.1f} deg heading, {sd[1]:.1f} deg pitch, {sd[2]:.1f} deg roll; "
+           if len(per) > 1 else "one frame only, so no frame-to-frame spread; ")
+        + 
         "the scan's own registration limits it to about 1 deg. The camera position is as good as the RTK "
         "point's offset from the lens.")
 
-    if a.overlay:
+    if a.overlay and not per:
+        print("no frame has 30+ consistent matches on its own: skipping the overlay check")
+    elif a.overlay:
         # the nearest frames with plenty of consistent matches: least parallax
         good = [p for p in per if p[1] >= 100] or per
         near3 = sorted(good, key=lambda p: dist[p[0]])[:3]
@@ -413,7 +451,9 @@ def main():
             & (warp.sum(2) > 0)
         out = small.copy()
         out[cb] = warp[cb]
-        cv2.imwrite(str(a.overlay), out)
+        a.overlay.parent.mkdir(parents=True, exist_ok=True)
+        if not cv2.imwrite(str(a.overlay), out):
+            print(f"WARNING: could not write {a.overlay}")
         sweep = {}
         for name, kw in (("heading", "dh"), ("pitch", "dp"), ("roll", "dr")):
             sweep[name] = {f"{d:+.1f}": score(**{kw: d})[2] for d in (-2, -1, -0.5, 0, 0.5, 1, 2)}
@@ -431,7 +471,8 @@ def main():
                    "heading_deg": round(heading, 2), "pitch_deg": round(pitch, 2), "roll_deg": round(roll, 2)}
     json.dump(pose_config, open(a.out_dir / f"pose_config_{tag}.json", "w"), indent=2)
     json.dump(report, open(a.out_dir / f"scan_pose_report_{tag}.json", "w"), indent=2, default=float)
-    np.savez(a.out_dir / f"scan_rotation_pairs_{tag}.npz", photo_dirs=B, scene_dirs=W, frame=fid, inliers=inl)
+    np.savez(a.out_dir / f"scan_rotation_pairs_{tag}.npz", photo_dirs=B, scene_dirs=W, frame=fid, inliers=inl,
+             frame_step=a.frame_step, n_frames=len(frames))
     print(f"wrote {a.out_dir}/pose_config_{tag}.json and scan_pose_report_{tag}.json; next: scan_survey_package.py")
 
 
