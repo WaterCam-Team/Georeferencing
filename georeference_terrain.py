@@ -395,7 +395,7 @@ class TerrainGeoreferencer:
                 corners, ids, _ = detector.detectMarkers(self.undist_image)
                 if ids is not None:
                     for i, mid in enumerate(ids.flatten()):
-                        cx, cy = _agcp._marker_centre(corners[i])
+                        cx, cy = _agcp._marker_center(corners[i])
                         self._aruco_detections[int(mid)] = {"center_uv": (cx, cy)}
                 n = len(self._aruco_detections)
                 print(f"[ArUco] {n} marker{'s' if n != 1 else ''} detected in photo")

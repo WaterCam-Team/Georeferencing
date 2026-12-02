@@ -22,7 +22,7 @@ most of the error, is in getting the pose and the ground right.
 
 ## 1. The lens (calibration)
 
-- **What it is:** a camera matrix (focal length and image centre, in pixels) and distortion
+- **What it is:** a camera matrix (focal length and image center, in pixels) and distortion
   coefficients, which describe how the wide lens curves straight lines (barrel distortion).
 - **How it's measured:** photograph a printed checkerboard many times, tilted, near and far,
   in all corners of the frame. OpenCV fits the matrix and the coefficients from where the
@@ -35,7 +35,7 @@ most of the error, is in getting the pose and the ground right.
 
 ## 2. Which pixels are water (on the unit)
 
-1. The unit takes its photos (colour; on five-band units also near-infrared and thermal,
+1. The unit takes its photos (color; on five-band units also near-infrared and thermal,
    aligned to the same frame).
 2. It removes the lens distortion, keeping every original pixel (the result has curved
    black borders).
@@ -56,7 +56,7 @@ The pose is the largest source of error, and there are several ways to find it:
 ### 3a. The unit's own sensors: not good enough on their own
 
 Each photo carries the unit's GPS position and IMU orientation. A consumer GPS can be
-several metres off, and a magnetometer heading tens of degrees off near metal or before it
+several meters off, and a magnetometer heading tens of degrees off near metal or before it
 is calibrated: enough to put the water on the wrong side of a creek. The server uses these
 only for values a survey doesn't provide, and shows a warning when it does.
 
@@ -64,9 +64,9 @@ only for values a survey doesn't provide, and shows a warning when it does.
 
 1. Lay printed ArUco markers on the ground in the camera's view, spread from near to far
    and left to right.
-2. Survey each marker's centre with an RTK GNSS receiver (about 1 cm).
-3. Take a photo with the unit and find each marker's centre in it. The crossing point of the
-   marker's diagonals is its true centre, even when it is seen at an angle.
+2. Survey each marker's center with an RTK GNSS receiver (about 1 cm).
+3. Take a photo with the unit and find each marker's center in it. The crossing point of the
+   marker's diagonals is its true center, even when it is seen at an angle.
 4. Solve for the pose that makes each surveyed marker project onto its pixel: the
    "perspective-n-point" problem, solved by least squares (`scripts/survey_to_pose.py`).
 5. **Check it honestly:** solve again leaving one marker out, predict where that marker
@@ -79,7 +79,7 @@ A phone scan of the site with an RTK receiver records many photos, each with its
 orientation and a depth map. Features seen both in the unit's photo and in a scan photo
 (stone edges, posts) get real-world coordinates from the scan, and the same
 perspective-n-point solve then uses tens to hundreds of natural points instead of a few
-markers. In testing this gave held-out errors of a few centimetres. It only works while the
+markers. In testing this gave held-out errors of a few centimeters. It only works while the
 scene still looks as it did during the scan: changed vegetation stops the matching.
 
 ### 3d. Later photos of the same camera
@@ -123,8 +123,8 @@ Each pixel defines a ray from the camera. Where it meets the ground depends on t
 ## How accurate it is, and what limits it
 
 - With a pose from many tie points and a surveyed water height, water edges land within tens
-  of centimetres on the map in testing; with a few markers, the pose check is in the
-  centimetre-to-decimetre range.
+  of centimeters on the map in testing; with a few markers, the pose check is in the
+  centimeter-to-decimeter range.
 - **Segmentation** is often the weakest link: a model that overcalls water at the edges, or
   noise from changing light, moves the edge more than the geometry does.
 - **A bumped camera** silently invalidates its pose. Each unit watches its orientation and

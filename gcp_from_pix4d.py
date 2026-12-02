@@ -11,7 +11,7 @@ Typical use — validate a node's georeferencing pipeline without ArUco markers:
   2. Click identifiable features (road markings, curb edge, lamp post base).
   3. Find the same features in the node's photo and click them in
      georeference_terrain.py.
-  4. Compare predicted vs RTK coordinates → residual in metres.
+  4. Compare predicted vs RTK coordinates → residual in meters.
 
 Usage:
     python gcp_from_pix4d.py <session_dir> --frame Image_001418.jpg [--out gcps_rtk.csv]

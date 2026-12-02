@@ -90,7 +90,7 @@ absent.  Generate the DSM first if needed:
 
 `pix4d_to_las_dem.py` supports two gridding methods (set with `--dsm-method`):
 
-| Method | Behaviour | Use when |
+| Method | Behavior | Use when |
 |--------|-----------|----------|
 | `linear` (default) | Delaunay triangulation; fills gaps within convex hull | General-purpose; good for terrain intersection |
 | `max` | Highest point in each cell; no gap-filling | True DSM preserving object surfaces; sensor height analysis |
@@ -109,7 +109,7 @@ spike cell while `linear` returns ≤109.5 m.
 2. Apply a hillshade render to both (Layer Properties → Symbology → Hillshade).
 3. Check that linear features (kerbs, wall edges, drainage channels) align between
    the two layers.  Systematic offset in X or Y indicates a CRS or shift error.
-4. Spot-check z values with the Identify tool at recognisable features.  The DSM
+4. Spot-check z values with the Identify tool at recognizable features.  The DSM
    uses ellipsoidal height; a USGS/FEMA DEM uses NAVD88 orthometric.  The two
    differ by the local geoid height (≈34 m across much of the north-eastern US);
    confirm with `vertical_datum.py`.
@@ -147,7 +147,7 @@ label, pixel_u, pixel_v, lat, lon [, elev_m]
 **Step 3 — Split into refinement GCPs and check points**
 
 - Use 4–6 GCPs for pose refinement in `georeference_tool.py`
-- Hold back 2–3 as check points (do not use them for optimisation)
+- Hold back 2–3 as check points (do not use them for optimization)
 
 **Step 4 — Refine pose and run terrain intersection**
 

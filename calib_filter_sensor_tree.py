@@ -246,14 +246,14 @@ def _make_contact_sheet_paths(
         else:
             img = cv2.resize(img, thumb_size)
 
-        colour = (0, 200, 0) if r.selected else (0, 0, 220)
+        color = (0, 200, 0) if r.selected else (0, 0, 220)
         cv2.rectangle(
-            img, (0, 0), (thumb_size[0] - 1, thumb_size[1] - 1), colour, 6
+            img, (0, 0), (thumb_size[0] - 1, thumb_size[1] - 1), color, 6
         )
 
         verdict = "PASS" if r.selected else "FAIL"
         cv2.putText(
-            img, verdict, (8, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.7, colour, 2
+            img, verdict, (8, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2
         )
 
         lines = [
@@ -416,7 +416,7 @@ def main() -> None:
         type=float,
         default=DEFAULT_SQUARE_SIZE_M,
         help=(
-            "Checker square size in metres "
+            "Checker square size in meters "
             f"(default: {DEFAULT_SQUARE_SIZE_M}, same as calib_filter.py)"
         ),
     )

@@ -15,7 +15,7 @@ Point source (--source):
                      the GCP tools use. Agrees with RTK-surveyed points to a few cm.
   cloud           -- the point cloud Pix4DCatch stores. Checked against the depth maps
                      on our scans: the newer opf_format clouds sit about 0.35-0.4 m low,
-                     and a legacy-format cloud was tens of metres off (it is in the
+                     and a legacy-format cloud was tens of meters off (it is in the
                      phone's session frame, not the scene frame). Use only to compare.
 """
 
@@ -31,7 +31,7 @@ import numpy as np
 
 def _read_geoid_separation(scan_dir: Path) -> float | None:
     """
-    Return mean geoid undulation N (metres) from rtkGPS.csv, or None if unavailable.
+    Return mean geoid undulation N (meters) from rtkGPS.csv, or None if unavailable.
 
     N = GPSAltitude - ReferenceAltitude (ellipsoidal minus orthometric).
     To convert point cloud Z from ellipsoidal to orthometric: Z_ortho = Z_ellip - N.
@@ -77,7 +77,7 @@ def _read_gltf_pointcloud(scan_dir: Path):
 
     Returns:
         xyz_local : (N, 3) float64 -- local scene coordinates
-        rgb_uint8 : (N, 3) uint8   -- colours 0-255
+        rgb_uint8 : (N, 3) uint8   -- colors 0-255
     """
     opf_gltf = scan_dir / "point_clouds" / "opf_format" / "pcl.gltf"
     leg_gltf  = scan_dir / "point_clouds" / "legacy" / "pointcloud.gltf"
@@ -149,7 +149,7 @@ def _depth_pointcloud(scan_dir: Path, frame_step: int = 1, pixel_step: int = 4,
     """
     Points from every frame_step-th frame's depth map (confidence 2 only, every
     pixel_step-th depth pixel), placed with the frame's OPF pose, in the scene's
-    local frame (like the stored clouds, so _local_to_utm applies), with colours
+    local frame (like the stored clouds, so _local_to_utm applies), with colors
     sampled from the frame. Frames are read in their stored orientation (EXIF ignored),
     which is the one the depth map and intrinsics refer to.
     """
@@ -299,7 +299,7 @@ def _write_dem(xyz_utm: np.ndarray, crs_wkt: str, out_path: Path,
     x_min, x_max = x.min(), x.max()
     y_min, y_max = y.min(), y.max()
 
-    # Pad by one cell to avoid edge artefacts
+    # Pad by one cell to avoid edge artifacts
     x_min -= resolution
     x_max += resolution
     y_min -= resolution
@@ -455,7 +455,7 @@ def main():
     parser.add_argument("--out-dir", default="output/pix4d",
                         help="Output directory (default: output/pix4d)")
     parser.add_argument("--dem-res", type=float, default=0.05,
-                        help="DEM grid resolution in metres (default: 0.05)")
+                        help="DEM grid resolution in meters (default: 0.05)")
     parser.add_argument("--dsm-method", default="linear",
                         choices=["linear", "nearest", "cubic", "max"],
                         help="Gridding method: linear/nearest/cubic use scipy griddata "

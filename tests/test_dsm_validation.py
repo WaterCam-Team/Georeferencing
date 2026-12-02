@@ -43,7 +43,7 @@ DSM_MAX = REPO / "output/pix4d" / f"{SCAN_NAME}_dem_max.tif"
 POSES_CSV = REPO / "output/pix4d" / f"{SCAN_NAME}_camera_poses.csv"
 RTK_CSV = SCAN_DIR / "geolocations" / "rtkGPS.csv"
 
-# Expected orthometric DSM height range for the scan, "min,max" in metres.
+# Expected orthometric DSM height range for the scan, "min,max" in meters.
 Z_RANGE = os.environ.get("GEOREF_TEST_Z_RANGE", "")
 
 integration = pytest.mark.skipif(
@@ -343,11 +343,11 @@ class TestDSMProperties:
         Assertions:
         - max has fewer (or equal) valid cells than linear — it never gap-fills.
         - At the 95th percentile, max >= linear — max preserves tall peaks that
-          linear smooths away via Delaunay blending with neighbours.
+          linear smooths away via Delaunay blending with neighbors.
 
         Note: cell-by-cell max >= linear does NOT hold everywhere.  Linear
         interpolation can raise a cell above the max of points *within* that
-        cell by blending in the z-value of a taller neighbour point.  This is
+        cell by blending in the z-value of a taller neighbor point.  This is
         expected and not a bug.
         """
         pytest.importorskip("rasterio")

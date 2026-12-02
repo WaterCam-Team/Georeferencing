@@ -91,12 +91,12 @@ def test_refine_pose_with_consistent_gcps():
 
 
 def test_gcp_residuals():
-    # Straight-down camera so image centre = nadir
+    # Straight-down camera so image center = nadir
     K = np.array([[2000, 0, 960], [0, 2000, 540], [0, 0, 1]], dtype=np.float64)
     R = build_rotation_matrix(0, -90, 0)  # -90 = straight down
     cam_lat, cam_lon, height = 40.0, -74.0, 4.0
     gcps = [
-        GroundControlPoint("C", 960, 540, 40.0, -74.0, None),  # centre = nadir
+        GroundControlPoint("C", 960, 540, 40.0, -74.0, None),  # center = nadir
     ]
     res = gcp_residuals(K, R, cam_lat, cam_lon, height, gcps)
     assert len(res) == 1
@@ -105,7 +105,7 @@ def test_gcp_residuals():
     assert dist_m < 0.01
 
 
-# ── GCP count, metre residuals, leave-one-out (synthetic geometry) ──────────
+# ── GCP count, meter residuals, leave-one-out (synthetic geometry) ──────────
 
 _K = np.array([[2000, 0, 960], [0, 2000, 540], [0, 0, 1]], dtype=np.float64)
 _LAT, _LON, _H = 10.0, 20.0, 6.0   # synthetic site
@@ -145,12 +145,12 @@ def test_clean_gcps_have_zero_residuals_and_no_flags():
     assert r.flagged_labels == []
 
 
-def test_wrong_gcp_flagged_by_leave_one_out_and_reported_in_metres():
+def test_wrong_gcp_flagged_by_leave_one_out_and_reported_in_meters():
     r = _refine(_synthetic_gcps(6, bad_index=2))
     assert r.ok
     assert r.flagged_labels == ["P2"]          # flagged, not dropped
     assert len(r.residuals_m) == 6
-    assert r.residuals_m[2] > 3.0              # metres, clearly the worst
+    assert r.residuals_m[2] > 3.0              # meters, clearly the worst
     assert r.residuals_m[2] == max(r.residuals_m)
     loo = {l.label: l for l in r.leave_one_out}
     assert loo["P2"].rms_without_m < 0.1 * r.rms_m
@@ -161,8 +161,8 @@ def test_wrong_gcp_flagged_with_four_gcps():
     assert r.ok and r.flagged_labels == ["P2"]
 
 
-def test_residuals_are_in_metres_not_degrees():
-    # A 0.00008 deg (~8.9 m) error on one of 6 points must show as metres
+def test_residuals_are_in_meters_not_degrees():
+    # A 0.00008 deg (~8.9 m) error on one of 6 points must show as meters
     r = _refine(_synthetic_gcps(6, bad_index=3))
     assert 1.0 < max(r.residuals_m) < 20.0
 

@@ -12,7 +12,7 @@ Outputs:
     panels = the pose config, then each --variant ("roll=flip", "heading=122", ...);
   * a match score per pose: correlation of edge strength (blurred gradient magnitude) of
     photo and warped scan, over the region the scan covers in the pose config's view
-    (fixed for every pose, so scores compare). Colour and exposure differ between the
+    (fixed for every pose, so scores compare). Color and exposure differ between the
     cameras, so only structure is compared. 0.3 is a good match, ~0 unrelated;
   * --sweep N: scores with each angle moved by +-N/2 and +-N deg. The pose config should
     score highest in every row; a row peaking off zero means that angle is off.
@@ -41,7 +41,7 @@ from scan_to_pose import load_scan  # noqa: E402
 
 
 def frame_cloud(scan, frames, intr, names, max_depth=10.0):
-    """Full-resolution coloured points (scene frame) from the named scan frames."""
+    """Full-resolution colored points (scene frame) from the named scan frames."""
     f, cx, cy, _ = intr
     P, C = [], []
     for image, depth, pos, R in frames:

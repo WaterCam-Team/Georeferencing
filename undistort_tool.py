@@ -7,7 +7,7 @@ distortion from images taken with the same camera.
 USAGE MODES:
     1. Single image  — correct one photo and save it
     2. Batch         — correct an entire directory of images
-    3. Interactive   — side-by-side comparison with sliders to visualise
+    3. Interactive   — side-by-side comparison with sliders to visualize
                        the effect of distortion correction
 
 DEPENDENCIES:
@@ -25,7 +25,7 @@ WHAT THIS DOES NOT CORRECT:
                   a property of projective geometry, not a lens defect
     Vignetting  — darkening toward frame edges; a photometric effect,
                   not a geometric one
-    Chromatic aberration — colour fringing; requires per-channel correction
+    Chromatic aberration — color fringing; requires per-channel correction
 """
 
 import cv2
@@ -49,7 +49,7 @@ def load_calibration(calib_path: str) -> tuple:
          [ 0, fy, cy],
          [ 0,  0,  1]]
         fx, fy : focal lengths in pixels
-        cx, cy : principal point (optical centre)
+        cx, cy : principal point (optical center)
 
     D — distortion coefficients [k1, k2, p1, p2, k3]:
         k1, k2, k3 : radial distortion (k1 dominates for wide-angle lenses)
@@ -168,10 +168,10 @@ def undistort_with_maps(image: np.ndarray,
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# SECTION 3: VISUALISE DISTORTION
+# SECTION 3: VISUALIZE DISTORTION
 # ─────────────────────────────────────────────────────────────────────────────
 
-def visualise_distortion(image: np.ndarray, K: np.ndarray,
+def visualize_distortion(image: np.ndarray, K: np.ndarray,
                           D: np.ndarray) -> None:
     """
     Draw a grid of straight lines over the image in both distorted and
@@ -193,13 +193,13 @@ def visualise_distortion(image: np.ndarray, K: np.ndarray,
     h_orig, w_orig = image.shape[:2]
     h_new,  w_new  = undist.shape[:2]
 
-    def draw_grid(img, step=80, colour=(0, 255, 0), thickness=1):
+    def draw_grid(img, step=80, color=(0, 255, 0), thickness=1):
         out = img.copy()
         h, w = out.shape[:2]
         for x in range(0, w, step):
-            cv2.line(out, (x, 0), (x, h), colour, thickness)
+            cv2.line(out, (x, 0), (x, h), color, thickness)
         for y in range(0, h, step):
-            cv2.line(out, (0, y), (w, y), colour, thickness)
+            cv2.line(out, (0, y), (w, y), color, thickness)
         return out
 
     orig_grid  = draw_grid(image)
@@ -221,14 +221,14 @@ def visualise_distortion(image: np.ndarray, K: np.ndarray,
 
     combined = np.hstack([orig_disp, undist_disp])
     cv2.imshow("Distortion Correction — Q to close", combined)
-    print("[VIS] Press Q to close the visualisation window.")
+    print("[VIS] Press Q to close the visualization window.")
     while True:
         if cv2.waitKey(50) & 0xFF in (ord('q'), 27):
             break
     cv2.destroyAllWindows()
 
 
-def visualise_distortion_field(K: np.ndarray, D: np.ndarray,
+def visualize_distortion_field(K: np.ndarray, D: np.ndarray,
                                 img_size: tuple,
                                 output_path: str = None) -> None:
     """
@@ -239,9 +239,9 @@ def visualise_distortion_field(K: np.ndarray, D: np.ndarray,
     magnitude and direction of the correction.
 
     Key things to look for:
-        - Arrows should point outward from the image centre (barrel distortion)
+        - Arrows should point outward from the image center (barrel distortion)
           or inward (pincushion distortion)
-        - Arrows at the very centre should be near-zero (centre is undistorted)
+        - Arrows at the very center should be near-zero (center is undistorted)
         - Pattern should be radially symmetric for pure radial distortion
         - Asymmetric or irregular arrows suggest tangential distortion or
           a poor calibration
@@ -273,10 +273,10 @@ def visualise_distortion_field(K: np.ndarray, D: np.ndarray,
     print(f"[FIELD] Max pixel displacement: {max_disp:.1f} px")
 
     for (x0, y0, x1, y1, disp) in arrows:
-        # Colour by magnitude: blue=small, red=large
+        # Color by magnitude: blue=small, red=large
         ratio = disp / max_disp if max_disp > 0 else 0
-        colour = (int(255*(1-ratio)), 50, int(255*ratio))
-        cv2.arrowedLine(field, (x0, y0), (x1, y1), colour,
+        color = (int(255*(1-ratio)), 50, int(255*ratio))
+        cv2.arrowedLine(field, (x0, y0), (x1, y1), color,
                         1, tipLength=0.3)
 
     cv2.putText(field, f"Max displacement: {max_disp:.1f} px",
@@ -564,12 +564,12 @@ if __name__ == "__main__":
     elif MODE == "visualise":
         IMAGE_PATH = "./field_image.jpg"
         img = cv2.imread(IMAGE_PATH)
-        visualise_distortion(img, K, D)
+        visualize_distortion(img, K, D)
 
     elif MODE == "field":
         # Show pixel displacement field for a 2592×1944 image
         IMG_W, IMG_H = 2592, 1944
-        visualise_distortion_field(K, D, (IMG_W, IMG_H),
+        visualize_distortion_field(K, D, (IMG_W, IMG_H),
                                    output_path="./distortion_field.jpg")
 
     elif MODE == "interactive":

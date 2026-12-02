@@ -312,7 +312,7 @@ def parse_args() -> argparse.Namespace:
     )
     p.add_argument(
         "--target-res", type=float, default=0.05, metavar="M",
-        help="Target pixel resolution in metres (default: 0.05)"
+        help="Target pixel resolution in meters (default: 0.05)"
     )
     p.add_argument(
         "--skip-reproject", action="store_true",

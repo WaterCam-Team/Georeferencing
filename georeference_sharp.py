@@ -189,7 +189,7 @@ _M_ENU2THREE = np.array([[1,  0,  0],
 
 
 def gps_to_enu(lat, lon, alt, origin_lat, origin_lon, origin_alt=0.0):
-    """Single GPS position → ENU (metres) relative to origin."""
+    """Single GPS position → ENU (meters) relative to origin."""
     proj = Proj(proj="aeqd", lat_0=origin_lat, lon_0=origin_lon, datum="WGS84")
     e, n = proj(lon, lat)
     u = (alt or 0.0) - (origin_alt or 0.0)
@@ -256,7 +256,7 @@ def merge_gaussians(gs_list):
 
 
 def sample_positions(gaussians, n_samples=15_000):
-    """Return flat list [x,y,z, x,y,z, …] of subsampled Gaussian centres for JS raycasting."""
+    """Return flat list [x,y,z, x,y,z, …] of subsampled Gaussian centers for JS raycasting."""
     pos = gaussians.mean_vectors[0].detach().cpu().float().numpy()  # (N, 3)
     N = len(pos)
     stride = max(1, N // n_samples)
@@ -585,7 +585,7 @@ def main():
     ap.add_argument("--calib", default=None,
                     help="Camera calibration JSON (optional but recommended)")
     ap.add_argument("--height", type=float, default=5.0,
-                    help="Camera mount height above ground in metres (default 5.0)")
+                    help="Camera mount height above ground in meters (default 5.0)")
     ap.add_argument("--dem", nargs="+", default=None,
                     help="DEM GeoTIFF files for ground elevation metadata")
     ap.add_argument("--output-dir", default="sharp_output",
@@ -727,7 +727,7 @@ def main():
     init_cam_pos  = [cx - fwd_x * 30, cy + 15, cz - fwd_z * 30]
     init_cam_look = [cx + fwd_x * 20, cy + 2,  cz + fwd_z * 20]
 
-    # ── Subsample Gaussian centres for click-to-GPS fallback ─────────────────
+    # ── Subsample Gaussian centers for click-to-GPS fallback ─────────────────
     print("[SAMPLE] Extracting sample positions for click-to-GPS…")
     sample_pts = sample_positions(merged, n_samples=15_000)
 

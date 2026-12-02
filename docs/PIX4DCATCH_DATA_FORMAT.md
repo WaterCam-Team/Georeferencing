@@ -19,7 +19,7 @@ outside the repo; Pix4DCatch also exports each session as a `.zip`.
 
   images/
     Image_000001.jpg         # RGB frames (314 per scan for Apr 2026 sessions)
-    DepthMap_000001.tiff     # LiDAR depth map per frame (float32, metres)
+    DepthMap_000001.tiff     # LiDAR depth map per frame (float32, meters)
     Confidence_000001.tiff   # confidence per pixel (0/1/2; 2=high)
 
   point_clouds/
@@ -74,8 +74,8 @@ outside the repo; Pix4DCatch also exports each session as a `.zip`.
 }
 ```
 
-- **Canonical** = absolute NAD83(2011) / UTM Zone 18N (EPSG:6347), metres.
-- **Base (local)** = scene-centred frame used inside GLTF and `projected_input_cameras.json`.
+- **Canonical** = absolute NAD83(2011) / UTM Zone 18N (EPSG:6347), meters.
+- **Base (local)** = scene-centered frame used inside GLTF and `projected_input_cameras.json`.
 - **Transform**: `utm_xyz = local_xyz - shift`
   - Equivalently: add `[+584000, +4507500, +10]` to every local coordinate.
 - The local origin sits at approximately UTM E 584000, N 4507500, Z 10 m
@@ -115,8 +115,8 @@ accuracy in practice, better than phone GPS (~3–5 m) but worse than `rtkFixed`
 `pointcloud.bin` stores interleaved `POSITION` + `COLOR_0`, both `VEC3 float32`:
 
 ```
-Bytes 0–11   : POSITION (x, y, z) — local frame, metres
-Bytes 12–23  : COLOR_0  (r, g, b) — normalised [0, 1]
+Bytes 0–11   : POSITION (x, y, z) — local frame, meters
+Bytes 12–23  : COLOR_0  (r, g, b) — normalized [0, 1]
 Stride       : 24 bytes
 ```
 
@@ -188,7 +188,7 @@ Usage:
 
 **`--dsm-method`** controls how the point cloud is gridded:
 
-| Value | Behaviour |
+| Value | Behavior |
 |-------|-----------|
 | `linear` (default) | Delaunay interpolation; fills gaps within convex hull of scan |
 | `max` | Highest point per cell; no gap-filling; preserves object surface heights |

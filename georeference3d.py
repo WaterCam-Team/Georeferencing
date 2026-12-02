@@ -13,7 +13,7 @@ USAGE:
 
 OPTIONS:
     --calib calibration.json   Camera calibration file (optional but recommended)
-    --height H                 Camera height above ground in metres (default 5.0)
+    --height H                 Camera height above ground in meters (default 5.0)
     --output coords.csv        Output CSV file (default georef_points.csv)
     --geojson output.geojson   Output GeoJSON file (optional, for QGIS etc.)
     --downscale F              Image resize factor for SfM (default 0.5)
@@ -415,8 +415,8 @@ def run_sfm(images, features, K):
 
 def gps_to_enu(lats, lons, alts, origin_lat, origin_lon, origin_alt=0.0):
     """
-    Convert GPS coordinates to local East-North-Up in metres.
-    Uses an azimuthal equidistant projection centred on origin (accurate < ~10 km).
+    Convert GPS coordinates to local East-North-Up in meters.
+    Uses an azimuthal equidistant projection centered on origin (accurate < ~10 km).
     Returns (N, 3) float64 array.
     """
     proj = Proj(proj="aeqd", lat_0=origin_lat, lon_0=origin_lon, datum="WGS84")
@@ -430,7 +430,7 @@ def gps_to_enu(lats, lons, alts, origin_lat, origin_lon, origin_alt=0.0):
 
 def enu_to_gps(enu_pts, origin_lat, origin_lon, origin_alt=0.0):
     """
-    Convert local ENU metres back to GPS (lat, lon, alt).
+    Convert local ENU meters back to GPS (lat, lon, alt).
     Returns list of (lat, lon, alt) tuples.
     """
     proj = Proj(proj="aeqd", lat_0=origin_lat, lon_0=origin_lon, datum="WGS84")
@@ -450,7 +450,7 @@ def umeyama(src, dst):
     Find similarity transform (s, R, t) so that dst ≈ s * R @ src + t.
 
     src, dst: (N, 3) arrays of corresponding 3D points.
-    Minimises sum of squared distances (least squares).
+    Minimizes sum of squared distances (least squares).
     Reference: Umeyama, PAMI 1991.
     Returns (s, R, t).
     """
@@ -505,7 +505,7 @@ def align_to_gps(poses, pts3d, images):
 
     gps_enu = gps_to_enu(lats, lons, alts, origin_lat, origin_lon, origin_alt)
 
-    # SfM camera centres:  C = -R.T @ t
+    # SfM camera centers:  C = -R.T @ t
     sfm_centers = np.array([-poses[i][0].T @ poses[i][1] for i in reg_with_gps])
 
     if len(reg_with_gps) == 2:
@@ -726,7 +726,7 @@ class GeoReferenceTool3D:
       2. If no nearby 3D point exists, falls back to flat-ground ray casting
          using the camera's IMU and GPS from EXIF.
 
-    The reconstructed 3D points are drawn as small coloured dots on the image
+    The reconstructed 3D points are drawn as small colored dots on the image
     so the user can see where reliable 3D coordinates are available.
 
     CONTROLS:
@@ -907,7 +907,7 @@ class GeoReferenceTool3D:
         name  = Path(entry["path"]).name
         is_reg = self.img_idx in self.poses
 
-        # Draw projected 3D points (grey dots so user knows coverage)
+        # Draw projected 3D points (gray dots so user knows coverage)
         tree = self._trees.get(self.img_idx)
         if tree is not None and len(tree.data) > 0:
             for u, v in tree.data:
@@ -1064,7 +1064,7 @@ def main():
     parser.add_argument("--calib",     default=None,
                         help="calibration.json (from camera_calibration.py)")
     parser.add_argument("--height",    type=float, default=5.0,
-                        help="Camera height above ground in metres (default 5.0)")
+                        help="Camera height above ground in meters (default 5.0)")
     parser.add_argument("--output",    default="georef_points.csv",
                         help="Output CSV (default georef_points.csv)")
     parser.add_argument("--geojson",   default=None,

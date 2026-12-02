@@ -5,7 +5,7 @@ Output: one PDF per marker, letter-size (8.5×11 in).
 The marker is placed in PDF point-space at exactly the requested physical size
 (1 pt = 1/72 in), so the printed dimensions are correct regardless of DPI
 interpretation — print at Page Scaling = None / Actual Size.
-Marker: 15×15 cm centred on page with ID label below.
+Marker: 15×15 cm centered on page with ID label below.
 
 Usage:
     uv run print_aruco_markers.py                    # IDs 0-7, output ./markers/
@@ -46,7 +46,7 @@ def in_to_px(inches: float, dpi: int = DPI) -> int:
     return round(inches * dpi)
 
 def cm_to_pt(cm: float) -> float:
-    """Centimetres → PDF points (1 pt = 1/72 in)."""
+    """Centimeters → PDF points (1 pt = 1/72 in)."""
     return cm / 2.54 * 72.0
 
 def in_to_pt(inches: float) -> float:
@@ -88,7 +88,7 @@ def _marker_image(marker_id: int, dpi: int, marker_cm: float) -> np.ndarray:
 
 
 def _label_image(marker_id: int, marker_cm: float, dpi: int) -> np.ndarray:
-    """Return a white grayscale bitmap with a centred ID/dict/size label."""
+    """Return a white grayscale bitmap with a centered ID/dict/size label."""
     width_px  = cm_to_px(marker_cm, dpi)
     height_px = cm_to_px(1.2, dpi)
     font_size = round(height_px * 0.45)
@@ -126,7 +126,7 @@ def _write_pdf(
     label_pt_h = cm_to_pt(1.2)        # label strip height
     gap_pt     = cm_to_pt(0.5)        # gap between marker bottom and label top
 
-    # centre the marker+label block vertically; align marker left edge with label
+    # center the marker+label block vertically; align marker left edge with label
     block_h    = marker_pt + gap_pt + label_pt_h
     block_y    = (pt_h - block_h) / 2        # bottom of block (PDF Y-up)
     marker_x   = (pt_w - marker_pt) / 2

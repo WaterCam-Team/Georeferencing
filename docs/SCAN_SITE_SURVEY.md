@@ -61,7 +61,7 @@ own yet; step 5 does it with the right ground model.
 About 2 minutes. It writes `private/<visit>/import/`:
 
 - `scan_cloud.json`: depth points within `--radius` (9 m) of the camera, voxel-averaged
-  (1.5 cm), in metres from the camera (x east, y up, z south) with the origin in `georef`;
+  (1.5 cm), in meters from the camera (x east, y up, z south) with the origin in `georef`;
 - `site_scan.png`: top view (highest point per 2 cm cell) on a lat/lon grid, bounds in the manifest;
 - `dem_<unit>_<date>.tif` and `dem_preview.png`: the DEM (below);
 - `reference.jpg`, `manifest.json`, `dem_info.json` (water plane, DEM height at the camera,
@@ -73,7 +73,7 @@ is NAVD88 via GEOID18), the datum of the 3D viewer and `camera_alt_m`.
 **The DEM** (`ground_dem()`), 0.1 m cells, scan CRS + NAVD88 (`--vertical-epsg`):
 
 1. each cell takes the 10th-percentile height of its points (the lowest returns);
-2. objects narrower than ~1 m (enclosure, pole, plants, stems) are removed with a grey
+2. objects narrower than ~1 m (enclosure, pole, plants, stems) are removed with a gray
    opening: a cell more than 0.15 m above the opened surface takes the opened value;
 3. cells below the water plane are raised to it, so the water is one flat surface (the
    LiDAR may have seen the bed);

@@ -330,9 +330,9 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--min-area", type=float, default=500.0,
                    help="Minimum contour area in pixels to process (default: 500)")
     p.add_argument("--step-m", type=float, default=0.5,
-                   help="Terrain ray march step in metres (default: 0.5)")
+                   help="Terrain ray march step in meters (default: 0.5)")
     p.add_argument("--max-range-m", type=float, default=500.0,
-                   help="Maximum terrain ray range in metres (default: 500)")
+                   help="Maximum terrain ray range in meters (default: 500)")
     p.add_argument("--method", choices=("contour", "ortho"), default="contour",
                    help="contour: project the largest water outline (default). ortho: map every "
                         "mask pixel onto a ground grid (all water areas, holes, lens distortion)")
@@ -340,7 +340,7 @@ def parse_args() -> argparse.Namespace:
                    help="ortho: the mask is on the raw photo (raw, default) or on a node's "
                         "undistorted frame (alpha=1, SU-WaterCam's segmentation input)")
     p.add_argument("--ortho-res-m", type=float, default=0.25,
-                   help="ortho: ground cell size in metres (default: 0.25)")
+                   help="ortho: ground cell size in meters (default: 0.25)")
     p.add_argument("--resolution-deg", type=float, default=0.00001,
                    help="GeoTIFF output resolution in degrees (~1.1m at 43°N; default: 0.00001)")
     return p.parse_args()

@@ -3,7 +3,7 @@ ArUco-based ground control point workflow.
 
 Two halves:
   1. detect_in_photo  — find ArUco markers in a UFONet photo (undistorted);
-                        returns pixel (u, v) centre per marker ID.
+                        returns pixel (u, v) center per marker ID.
   2. locate_in_pix4d  — detect the same markers across Pix4DCatch frames,
                         back-project through the depth map and camera pose,
                         and return a robust RTK-quality (lat, lon, elev_m)
@@ -13,7 +13,7 @@ Combining both gives a complete GCP CSV with no manual pixel-clicking.
 
 Marker recommendation
 ---------------------
-Print 15×15 cm ArUco DICT_4X4_50 markers on weather-proof PVC/aluminium.
+Print 15×15 cm ArUco DICT_4X4_50 markers on weather-proof PVC/aluminum.
 Black/white → high contrast in both visible and NIR bands (OV5647).
 Label back of each board with its ArUco ID for field bookkeeping.
 
@@ -65,7 +65,7 @@ def _make_detector(dict_name: str):
     return cv2.aruco.ArucoDetector(aruco_dict, params)
 
 
-def _marker_centre(corners_px) -> tuple[float, float]:
+def _marker_center(corners_px) -> tuple[float, float]:
     """Mean of four corners → (u, v)."""
     c = np.array(corners_px[0], dtype=np.float64)
     return float(c[:, 0].mean()), float(c[:, 1].mean())
@@ -107,7 +107,7 @@ def detect_in_photo(
     if ids is None:
         return result
     for i, mid in enumerate(ids.flatten()):
-        cx, cy = _marker_centre(corners[i])
+        cx, cy = _marker_center(corners[i])
         result[int(mid)] = {
             "center_uv": (cx, cy),
             "corners_uv": [(float(pt[0]), float(pt[1])) for pt in corners[i][0]],
@@ -132,7 +132,7 @@ def read_pix4d_frame(path) -> Optional[np.ndarray]:
 
 def read_pix4d_depth(path) -> Optional[np.ndarray]:
     """
-    Read a Pix4DCatch depth map (single-channel float32 TIFF, metres) or None.
+    Read a Pix4DCatch depth map (single-channel float32 TIFF, meters) or None.
     OpenCV reads these directly, so no extra TIFF library is needed.
     """
     d = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
@@ -166,7 +166,7 @@ def _pixel_to_enu_offset(
     R_c2w: np.ndarray,
 ) -> np.ndarray:
     """
-    Convert image pixel + depth → ENU offset from camera origin (metres).
+    Convert image pixel + depth → ENU offset from camera origin (meters).
 
     Camera frame: X=right, Y=up, Z=backward.
     Scene point in camera frame (depth along -Z):
@@ -241,7 +241,7 @@ def locate_in_pix4d(
     # ── Geoid separation for ellipsoidal → orthometric conversion ────────────
     # OPF geolocation altitudes are WGS84 ellipsoidal; elev_m output should be
     # NAVD88/EGM96 orthometric so it matches DEM-derived elevations in the rest
-    # of the pipeline.  N is site-dependent and often tens of metres (≈ −34 m in
+    # of the pipeline.  N is site-dependent and often tens of meters (≈ −34 m in
     # the north-eastern US), so omitting this shifts every marker elevation by N.
     geoid_sep: Optional[float] = None
     rtk_path = session_dir / "geolocations" / "rtkGPS.csv"
@@ -277,7 +277,7 @@ def locate_in_pix4d(
         if not img_path.exists() or not depth_path.exists():
             continue
 
-        # ── Colour image → ArUco detection ───────────────────────────────────
+        # ── Color image → ArUco detection ───────────────────────────────────
         color = read_pix4d_frame(img_path)
         if color is None:
             continue
@@ -307,12 +307,12 @@ def locate_in_pix4d(
 
         # ── For each detected marker ──────────────────────────────────────────
         for i, mid in enumerate(ids.flatten()):
-            u_color, v_color = _marker_centre(corners[i])
+            u_color, v_color = _marker_center(corners[i])
 
-            # Scale colour pixel → depth map pixel
+            # Scale color pixel → depth map pixel
             u_d = u_color * depth_scale
             v_d = v_color * depth_scale
-            # Nearest-neighbour sample (depth map is coarse)
+            # Nearest-neighbor sample (depth map is coarse)
             u_di = int(np.clip(round(u_d), 0, d_w - 1))
             v_di = int(np.clip(round(v_d), 0, d_h - 1))
             d_val = float(depth[v_di, u_di])
@@ -325,7 +325,7 @@ def locate_in_pix4d(
                 fx_d, fy_d, cx_d, cy_d,
                 R_c2w,
             )
-            world_enu = cam_pos_enu + enu_offset   # East, North, Up (metres, UTM)
+            world_enu = cam_pos_enu + enu_offset   # East, North, Up (meters, UTM)
 
             mid_int = int(mid)
             observations.setdefault(mid_int, []).append(world_enu)
