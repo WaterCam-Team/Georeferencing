@@ -112,6 +112,47 @@ the scan covers in the config's view, held fixed for every variant so scores com
 - The depth over shallow clear water may be the bed, not the surface: don't take the
   water level from the scan without an RTK waterline point.
 
+## When the camera looks beyond the scan (rotation only)
+
+`scan_to_pose.py` needs scan depth on what the node camera sees. The iPhone LiDAR reaches
+about 4-8 m, so a node that looks across water at a far bank gets no 3D matches ("0
+photo-scan correspondences", or "too few matches"). Use `scripts/scan_rotation_pose.py`
+instead. It solves only the camera's **rotation**, from scan frames taken next to the mount:
+for a scene tens of meters away, a frame a meter or two to the side sees it from almost the
+same direction. The camera's **position and height** come from an RTK point.
+
+What it needs beyond the usual inputs:
+
+- scan frames taken **within ~2 m of the mount, facing the camera's view** (walk the scan
+  past the mount, holding the phone the way the camera looks);
+- an **RTK point at or next to the mount** (`--camera-point`), and the camera's height:
+  `--height-above-point` (the mount height when the point is on the ground; 0 when it was
+  taken at the lens) or `--camera-alt` (ellipsoidal m);
+- kornia for LoFTR matching (`pip install kornia`; the outdoor weights download on first use).
+
+```bash
+../.venv-geo-api/bin/python -I scripts/scan_rotation_pose.py \
+    --scan private/<visit>/scan --photo private/<visit>/photo.jpg --calibration calibration.json \
+    --camera-csv private/<visit>/rtk.csv --camera-point MOUNT_CENTER --height-above-point 1.8 \
+    --unit-id <unit> --date <date> --out-dir private/<visit> \
+    --azimuth 300 --photo-rows 0,0.5 --overlay private/<visit>/rotation_overlay.jpg
+```
+
+- `--azimuth` (the rough direction the camera faces, true north, +-60 deg) keeps only the
+  frames facing that way: LoFTR takes several seconds per frame on a CPU.
+- `--photo-rows` limits matching to the part of the photo showing the far scene. Waves move
+  between photos and match nothing real, so leave the water out.
+- It prints the scan's points above the camera point by height: the ground, then the tree or
+  pole, then the unit. Use it to check `--height-above-point` (and whether the RTK point is on
+  the ground at all).
+
+Read the output: thousands of direction pairs and a median residual well under 1 deg are
+normal; the **frame-to-frame spread** (a solve from each frame alone) is the honest accuracy
+figure, since nearby features carry parallax. The overlay sweep (averaged over the three
+nearest well-matched frames) must peak at `+0.0` in every row, or within that spread, and in the checkerboard image the shoreline and tree line must run straight across the
+squares. Then run `scan_survey_package.py` as usual: it takes the method and accuracy text
+for the manifest from the report.
+
 ## Lessons (Nov 2026)
 
 - **Don't trust a phone compass on the unit.** Lying on the enclosure lid, next to the
@@ -127,3 +168,11 @@ the scan covers in the config's view, held fixed for every variant so scores com
   warping a few full-resolution frames is what works.
 - An ArUco check on the scan frames (`aruco_gcp`) finds false positives in foliage when
   there are no targets: confirm hits by eye.
+- **LoFTR is not rotation invariant.** Pix4DCatch stores portrait frames sideways (EXIF
+  orientation 6); matched as stored they gave a handful of matches, turned upright
+  hundreds per frame (Dec 2026). SIFT is rotation invariant but found no real matches between
+  a soft, near-infrared-tinted node photo and the crisp phone frames of bare winter trees.
+- **Check where the RTK points are.** On a tree mount the "mount" points may be on the
+  ground at its foot: scan_to_pose's ground ring (0.3-0.8 m around the camera) then picks up
+  the tree and the unit, and the mount height comes out wrong (negative, in one case). Look
+  at the height profile, and note on site whether each point is at the lens or on the ground.

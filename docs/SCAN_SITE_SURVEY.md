@@ -27,10 +27,17 @@ refuse to write anywhere else.
      edge, the far bank face), and the ground around the mount;
    - keep the phone 0.5-4 m from surfaces: depth beyond ~4 m is noisy and is not used;
    - water itself gives few or wrong returns (often the bed): scan the edges well.
+   - **walk past the mount facing the way the camera looks**, phone at about the camera's
+     height, for 20-30 s: when the camera's view is beyond the LiDAR's reach (a far bank),
+     these frames are what the pose is solved from (SCAN_TO_POSE.md, "rotation only").
 4. **RTK points** (same receiver): a few around the mount (or one at the lens) as a check
    on the solved position, and **a waterline point** (on the water's edge, at the surface),
-   which sets the water height better than the scan can (`--water-height`).
-5. **Tape the mount height** (lens above ground) if you can: a check on the solved one.
+   which sets the water height better than the scan can (`--water-height`). **Write down
+   for each point whether it is at the lens or on the ground** (a tree mount's points often
+   end up at its foot), and add points on features the camera sees (a post, a rock, the far
+   bank's edge if reachable): they can check or solve the pose when the scan can't.
+5. **Tape the mount height** (lens above ground, and above the water if you can reach it):
+   a check on the solved one, and the camera height for a rotation-only solve.
 6. Phone compass on the enclosure: don't bother, it reads far off next to the battery, panel
    and pole. A clinometer on the lid is a useful pitch check.
 
@@ -41,7 +48,8 @@ Ellipsoidal height`), and notes.
 ## 2. Camera pose
 
 Follow [SCAN_TO_POSE.md](SCAN_TO_POSE.md): `scan_to_pose.py`, then `scan_pose_overlay.py`
-(the sweep must peak at 0 in all three rows). It writes `pose_config_<unit>_<date>.json` and
+(the sweep must peak at 0 in all three rows). When the camera looks beyond the scan's depth
+(across water at a far bank), use `scan_rotation_pose.py` from the same doc instead. It writes `pose_config_<unit>_<date>.json` and
 `scan_pose_report_<unit>_<date>.json`, both used below. Don't upload the pose config on its
 own yet; step 5 does it with the right ground model.
 
@@ -78,6 +86,13 @@ is NAVD88 via GEOID18), the datum of the 3D viewer and `camera_alt_m`.
 3. cells below the water plane are raised to it, so the water is one flat surface (the
    LiDAR may have seen the bed);
 4. holes up to 0.5 m wide are filled from the nearest cell; bigger ones stay nodata.
+
+**How far to map (`--max-range`, default 5 m).** The base pose's `max_range_m` limits how far
+from the camera the API maps water. 5 m suits a camera close above its bank. For a view across
+water, look at the printed `API ground lookup` rows: the range should cover the water the photo
+shows. The error grows with distance (at 30 m, 0.2 deg of pitch moves an edge by about 1.5 m;
+and for a camera 2.2 m above the water a 2 cm water-height error moves it by about 0.3 m at 30 m), so choose the smallest range
+that covers the water you care about and say so in the survey's notes.
 
 **The water plane** is `--water-height` (a surveyed waterline point, orthometric) or else the
 5th percentile of scan heights in the camera's view 2-5 m out (`--water-window`).

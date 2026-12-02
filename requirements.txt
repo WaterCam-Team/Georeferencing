@@ -21,3 +21,4 @@ pytest>=7.0
 # gdal — GeoTIFF export from georeference_tool / other scripts
 # torch, sam2 — SHARP / SAM 2 in georeference_sharp, flood_map
 # segment-anything — SAM 1 in flood_map
+# kornia (with torch) — LoFTR matching in scripts/scan_rotation_pose.py

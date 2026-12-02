@@ -281,6 +281,10 @@ def main():
     print(f"heading {heading:.2f} ± {sd[0]:.2f}  pitch {pitch:.2f} ± {sd[1]:.2f}  roll {roll:.2f} ± {sd[2]:.2f} deg; "
           f"position ± {np.linalg.norm(sd[3:]) * 100:.1f} cm (noise only)")
     print(f"camera alt {C_utm[2]:.3f} m ellipsoidal, mount height {mount_h} m")
+    if mount_h is not None and mount_h < 0.3:
+        print(f"WARNING: mount height {mount_h} m is implausible: the ground ring 0.3-0.8 m around the camera "
+              "probably caught the pole, tree or unit; check the camera height against a taped height or the "
+              "RTK points before packaging")
     if "check_point" in report:
         print("check point:", {k: (round(v, 3) if isinstance(v, float) else v) for k, v in report["check_point"].items()})
     print(f"wrote {out}/pose_config_{tag}.json; check it with scan_pose_overlay.py before uploading")
