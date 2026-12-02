@@ -1,6 +1,7 @@
 """Pix4DCatch scan + solved pose -> an API site-survey folder: point cloud, site image, DEM, manifest.
 
-Run after scan_to_pose.py (and its overlay check). From the scan's LiDAR depth maps
+Run after scan_to_pose.py (and its overlay check), or scan_rotation_pose.py when the camera looks beyond
+the scan's depth. From the scan's LiDAR depth maps
 (confidence 2, 0.2-4 m from the phone) and RTK frame poses it writes, to --out-dir/import/:
 
   * scan_cloud.json  the 3D viewer's cloud (pos_b64/col_b64), voxel-averaged, x east / y up /
@@ -207,7 +208,7 @@ def main():
     ap.add_argument("--scan", required=True, type=Path)
     ap.add_argument("--photo", required=True, type=Path, help="the node photo the pose was solved from")
     ap.add_argument("--calibration", required=True, type=Path)
-    ap.add_argument("--pose", required=True, type=Path, help="pose_config JSON from scan_to_pose.py")
+    ap.add_argument("--pose", required=True, type=Path, help="pose_config JSON from scan_to_pose.py or scan_rotation_pose.py")
     ap.add_argument("--report", required=True, type=Path, help="scan_pose_report JSON (camera_alt_ellipsoid_m)")
     ap.add_argument("--device-id", required=True, help="the API's device id (e.g. watercam-NNN)")
     ap.add_argument("--unit-id", required=True)
@@ -324,14 +325,16 @@ def main():
                   f"camera, out to {a.max_range:g} m.")
     cp = rep.get("check_point") or {}
     sd = rep["bootstrap_sd"]
-    method = ("Camera pose: the node's photo was matched to an RTK Pix4DCatch scan of the site; the matched "
-              "points' scan positions give the camera's position and aim (free 6-DoF fit, no surveyed targets), "
-              "checked by warping scan frames into the photo"
-              + (f" and against a surveyed point ({cp['horizontal_m']:.2f} m from the camera)" if cp else "")
-              + ".\n" + ground + (f"\n{a.lens_note}" if a.lens_note else ""))
-    accuracy = (f"Pose: {rep['inliers']} matched points, {rep['heldout_median_px']:.1f} px held-out median error; "
-                f"match noise {sd['heading_deg']:.2f} deg heading, {sd['pitch_deg']:.2f} deg pitch; the scan's own "
-                "registration limits it to about 1 deg.\n"
+    pose_text = rep.get("method_text") or (   # scan_rotation_pose.py writes its own
+        "Camera pose: the node's photo was matched to an RTK Pix4DCatch scan of the site; the matched "
+        "points' scan positions give the camera's position and aim (free 6-DoF fit, no surveyed targets), "
+        "checked by warping scan frames into the photo"
+        + (f" and against a surveyed point ({cp['horizontal_m']:.2f} m from the camera)" if cp else "") + ".")
+    method = pose_text + "\n" + ground + (f"\n{a.lens_note}" if a.lens_note else "")
+    accuracy = ((rep.get("accuracy_text") or
+                 f"Pose: {rep['inliers']} matched points, {rep['heldout_median_px']:.1f} px held-out median error; "
+                 f"match noise {sd['heading_deg']:.2f} deg heading, {sd['pitch_deg']:.2f} deg pitch; the scan's own "
+                 "registration limits it to about 1 deg.") + "\n"
                 + ("Water surface: surveyed." if a.water_height is not None else
                    "Water surface height: LiDAR over shallow clear water can return the bed, so the surface may be "
                    "a few cm higher than drawn; water edges move by about 2-3x that error a few meters out."))
