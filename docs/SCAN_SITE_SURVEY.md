@@ -30,7 +30,15 @@ refuse to write anywhere else.
    - **walk past the mount facing the way the camera looks**, phone at about the camera's
      height, for 20-30 s: when the camera's view is beyond the LiDAR's reach (a far bank),
      these frames are what the pose is solved from (SCAN_TO_POSE.md, "rotation only").
-4. **RTK points** (same receiver): a few around the mount (or one at the lens) as a check
+   - **scan the unit itself and its pole or tree**, from the ground up to the enclosure, from
+     two or three sides, pointing the phone up at it. The camera's position and height come
+     from this when nothing else gives them. On one site no frame looked up at the unit: the
+     pole had to be found from a frame's depth map, and the height was left as an estimate.
+   - **include the near features the camera sees** (railings, posts, the bank below the
+     mount): they are within LiDAR range and give a full pose solve 3D points to work with.
+4. **RTK points** (same receiver). **Check that the receiver shows an RTK fix before
+   recording each one**: points recorded on the phone's own GPS (no correction) were 17-19 m
+   off at one site and could not be used. A few around the mount (or one at the lens) as a check
    on the solved position, and **a waterline point** (on the water's edge, at the surface),
    which sets the water height better than the scan can (`--water-height`). **Write down
    for each point whether it is at the lens or on the ground** (a tree mount's points often
@@ -39,7 +47,10 @@ refuse to write anywhere else.
 5. **Tape the mount height** (lens above ground, and above the water if you can reach it):
    a check on the solved one, and the camera height for a rotation-only solve.
 6. Phone compass on the enclosure: don't bother, it reads far off next to the battery, panel
-   and pole. A clinometer on the lid is a useful pitch check.
+   and pole. Instead, **sight the camera's direction with the phone from 3-5 m behind the
+   unit**, away from the pole, and note it as a rough heading check. **A clinometer on the
+   lid** (the camera's angle down) is a useful pitch check: it agreed with the solved pitch to
+   under 1 deg. The unit's own IMU heading is biased on a metal pole, so don't rely on it.
 
 Copy to `private/<visit>/`: `scan/` (the whole Pix4DCatch project), `photo.jpg` (the
 reference photo, downloaded from the dashboard), `rtk.csv` (`Name, Latitude, Longitude,
