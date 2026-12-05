@@ -27,15 +27,15 @@ refuse to write anywhere else.
      edge, the far bank face), and the ground around the mount;
    - keep the phone 0.5-4 m from surfaces: depth beyond ~4 m is noisy and is not used;
    - water itself gives few or wrong returns (often the bed): scan the edges well.
-   - **walk past the mount facing the way the camera looks**, phone at about the camera's
-     height, for 20-30 s: when the camera's view is beyond the LiDAR's reach (a far bank),
-     these frames are what the pose is solved from (SCAN_TO_POSE.md, "rotation only").
    - **scan the unit itself and its pole or tree**, from the ground up to the enclosure, from
      two or three sides, pointing the phone up at it. The camera's position and height come
      from this when nothing else gives them. On one site no frame looked up at the unit: the
      pole had to be found from a frame's depth map, and the height was left as an estimate.
    - **include the near features the camera sees** (railings, posts, the bank below the
      mount): they are within LiDAR range and give a full pose solve 3D points to work with.
+   - **walk past the mount facing the way the camera looks**, phone at about the camera's
+     height, for 20-30 s: when the camera's view is beyond the LiDAR's reach (a far bank),
+     these frames are what the pose is solved from (SCAN_TO_POSE.md, "rotation only").
 4. **RTK points** (same receiver). **Check that the receiver shows an RTK fix before
    recording each one**: points recorded on the phone's own GPS (no correction) were 17-19 m
    off at one site and could not be used. A few around the mount (or one at the lens) as a check
@@ -49,8 +49,9 @@ refuse to write anywhere else.
 6. Phone compass on the enclosure: don't bother, it reads far off next to the battery, panel
    and pole. Instead, **sight the camera's direction with the phone from 3-5 m behind the
    unit**, away from the pole, and note it as a rough heading check. **A clinometer on the
-   lid** (the camera's angle down) is a useful pitch check: it agreed with the solved pitch to
-   under 1 deg. The unit's own IMU heading is biased on a metal pole, so don't rely on it.
+   lid** is a useful pitch check: on one unit it agreed with the solved pitch to under 1°. Read
+   it along a face that runs parallel to the camera's aim (on a face that doesn't, it measures
+   that face's tilt). The unit's own IMU heading is biased on a metal pole, so don't rely on it.
 
 Copy to `private/<visit>/`: `scan/` (the whole Pix4DCatch project), `photo.jpg` (the
 reference photo, downloaded from the dashboard), `rtk.csv` (`Name, Latitude, Longitude,
