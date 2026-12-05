@@ -51,8 +51,8 @@ refuse to write anywhere else.
    and pole. Instead, **sight the camera's direction with the phone from 3-5 m behind the
    unit**, away from the pole, phone held flat with its top edge along the camera's aim, and
    note it as a rough heading check. **A clinometer on the lid** is a useful pitch check where
-   the lid runs parallel to the camera's aim: on one such unit it agreed with the solved pitch
-   to under 1°. Hold the phone on its edge with its long side along the aim (across it, it
+   the lid runs parallel to the camera's aim: on one unit it agreed with the solved pitch to
+   under 1°. Hold the phone on its edge with its long side along the aim (across it, it
    reads roll); on a face that isn't parallel to the aim it measures that face's tilt. The unit's own IMU heading is biased on a metal pole, so don't rely on it.
 
 Copy to `private/<visit>/`: `scan/` (the whole Pix4DCatch project), `photo.jpg` (the
