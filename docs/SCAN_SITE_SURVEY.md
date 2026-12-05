@@ -32,9 +32,10 @@ refuse to write anywhere else.
      from this when nothing else gives them. On one site no frame looked up at the unit: the
      pole had to be found from a frame's depth map, and the height was left as an estimate.
    - **include the near features the camera sees** (railings, posts, the bank below the
-     mount): they are within LiDAR range and give a full pose solve 3D points to work with.
+     mount): they are within LiDAR range, so a full pose solve gets 3D points on them.
    - **walk past the mount facing the way the camera looks**, phone at about the camera's
-     height, for 20-30 s: when the camera's view is beyond the LiDAR's reach (a far bank),
+     height, for 20-30 s (watch your footing near the bank): when the camera's view is beyond
+     the LiDAR's reach (a far bank),
      these frames are what the pose is solved from (SCAN_TO_POSE.md, "rotation only").
 4. **RTK points** (same receiver). **Check that the receiver shows an RTK fix before
    recording each one**: points recorded on the phone's own GPS (no correction) were 17-19 m
@@ -48,10 +49,11 @@ refuse to write anywhere else.
    a check on the solved one, and the camera height for a rotation-only solve.
 6. Phone compass on the enclosure: don't bother, it reads far off next to the battery, panel
    and pole. Instead, **sight the camera's direction with the phone from 3-5 m behind the
-   unit**, away from the pole, and note it as a rough heading check. **A clinometer on the
-   lid** is a useful pitch check: on one unit it agreed with the solved pitch to under 1°. Read
-   it along a face that runs parallel to the camera's aim (on a face that doesn't, it measures
-   that face's tilt). The unit's own IMU heading is biased on a metal pole, so don't rely on it.
+   unit**, away from the pole, phone held flat with its top edge along the camera's aim, and
+   note it as a rough heading check. **A clinometer on the lid** is a useful pitch check where
+   the lid runs parallel to the camera's aim: on one such unit it agreed with the solved pitch
+   to under 1°. Hold the phone on its edge with its long side along the aim (across it, it
+   reads roll); on a face that isn't parallel to the aim it measures that face's tilt. The unit's own IMU heading is biased on a metal pole, so don't rely on it.
 
 Copy to `private/<visit>/`: `scan/` (the whole Pix4DCatch project), `photo.jpg` (the
 reference photo, downloaded from the dashboard), `rtk.csv` (`Name, Latitude, Longitude,
