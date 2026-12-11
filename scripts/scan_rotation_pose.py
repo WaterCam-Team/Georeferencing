@@ -27,7 +27,10 @@ the same direction. So this script solves only the camera's ROTATION:
 Accuracy: matches on things a few meters away carry parallax (frame-to-camera offset /
 distance), which the frame-to-frame spread shows. Use frames taken close to the camera
 (--max-dist), and restrict the photo to the far scene with --photo-rows when the near
-part is water (waves move between photos and match nothing real).
+part is water (waves move between photos and match nothing real). A photo from a unit
+mounted with a large roll matches poorly as it is (LoFTR is not rotation invariant either):
+--photo-roll turns it level for the matching only, and the matched points are mapped back
+to the photo as stored, so the calibration and the solve see the real photo.
 
 Needs kornia (`pip install kornia`; LoFTR outdoor weights download on first use).
 Everything with site coordinates stays under private/: the script refuses other outputs.
@@ -145,6 +148,27 @@ def upright_to_stored(pts: np.ndarray, orientation: int, stored_shape) -> np.nda
     raise ValueError(f"EXIF orientation {orientation} not handled")
 
 
+def roll_image(img: np.ndarray, deg: float):
+    """img turned deg counterclockwise about its center, canvas enlarged to hold all of it.
+    Returns the turned image and the 2x3 affine that maps img pixels into it."""
+    h, w = img.shape[:2]
+    M = cv2.getRotationMatrix2D((w / 2, h / 2), deg, 1.0)
+    c, s = abs(M[0, 0]), abs(M[0, 1])
+    W, H = int(round(h * s + w * c)), int(round(h * c + w * s))
+    M[0, 2] += W / 2 - w / 2
+    M[1, 2] += H / 2 - h / 2
+    return cv2.warpAffine(img, M, (W, H)), M
+
+
+def unroll_points(pts: np.ndarray, M: np.ndarray, shape):
+    """Pixels in the turned image back to the original; also a mask of those inside it."""
+    Mi = cv2.invertAffineTransform(M)
+    back = np.asarray(pts, float).reshape(-1, 2) @ Mi[:, :2].T + Mi[:, 2]
+    h, w = shape[:2]
+    inside = (back[:, 0] >= 0) & (back[:, 0] <= w - 1) & (back[:, 1] >= 0) & (back[:, 1] <= h - 1)
+    return back, inside
+
+
 def exif_orientation(path: Path) -> int:
     from PIL import Image
     try:
@@ -174,14 +198,19 @@ def make_matcher():
 
 
 def match_frames(photo_gray, K, D, scan: Path, frames, intr, idx, rows, match, min_conf=0.5,
-                 min_inliers=60, log=print):
+                 min_inliers=60, log=print, photo_roll=0.0):
     """LoFTR photo <-> frames; per frame the homography-RANSAC inliers (a far scene seen from
-    nearby is close to a homography), as direction pairs."""
+    nearby is close to a homography), as direction pairs. photo_roll (deg, counterclockwise)
+    turns the photo band before matching; matched points are mapped back to the stored photo."""
     f = intr[0]
     s0 = f / K[0, 0]                           # photo -> the scan's angular resolution
     g0 = cv2.resize(photo_gray, None, fx=s0, fy=s0, interpolation=cv2.INTER_AREA)
     r0, r1 = int(rows[0] * g0.shape[0]), int(rows[1] * g0.shape[0])
     band = g0[r0:r1]
+    if photo_roll:
+        band_m, M = roll_image(band, photo_roll)
+    else:
+        band_m, M = band, None
     pairs = []
     for i in idx:
         image, _, _, R = frames[i]
@@ -193,8 +222,11 @@ def match_frames(photo_gray, K, D, scan: Path, frames, intr, idx, rows, match, m
         if o not in (1, 3, 6, 8):
             log(f"  {image}: skipped (EXIF orientation {o} is mirrored)")
             continue
-        k0, ku, c = match(band, upright(g1, o))
+        k0, ku, c = match(band_m, upright(g1, o))
         keep = c > min_conf
+        if M is not None:
+            k0, inside = unroll_points(k0, M, band.shape)
+            keep &= inside
         k0 = (k0[keep] + [0, r0]) / s0
         k1 = upright_to_stored(ku[keep], o, g1.shape)
         n = 0
@@ -265,6 +297,10 @@ def main():
     ap.add_argument("--azimuth-tol", type=float, default=60.0)
     ap.add_argument("--frame-step", type=int, default=1)
     ap.add_argument("--photo-rows", default="0,1", help="fraction of photo rows to match, e.g. 0,0.5 (the far scene)")
+    ap.add_argument("--photo-roll", type=float, default=0.0,
+                    help="turn the photo this many degrees counterclockwise before matching, so its horizon "
+                         "is roughly level (for a unit mounted with a large roll); the solve still uses the "
+                         "photo as stored")
     ap.add_argument("--min-frame-matches", type=int, default=60)
     ap.add_argument("--threshold-deg", type=float, default=1.0, help="RANSAC inlier angle")
     ap.add_argument("--overlay", type=Path, help="write a checkerboard check image here (under private/)")
@@ -358,7 +394,7 @@ def main():
         print(f"reusing {len(B)} direction pairs from {a.from_pairs}")
     else:
         pairs = match_frames(cv2.cvtColor(photo, cv2.COLOR_BGR2GRAY), K, D, a.scan, frames, intr, idx, rows,
-                             match, min_inliers=a.min_frame_matches)
+                             match, min_inliers=a.min_frame_matches, photo_roll=a.photo_roll)
         if not pairs:
             raise SystemExit("no frame matched the photo well enough (check --photo-rows, --azimuth, --max-dist)")
         fid = np.concatenate([[p[0]] * len(p[1]) for p in pairs])
@@ -408,7 +444,7 @@ def main():
                          "roll_deg": None if math.isnan(sd[2]) else float(sd[2]), "position_m": None},
         "per_frame": [{"frame": frames[p[0]][0], "inliers": p[1], "heading_deg": p[2], "pitch_deg": p[3],
                        "roll_deg": p[4]} for p in per],
-        "photo_rows": list(rows), "max_dist_m": a.max_dist, "azimuth_filter": a.azimuth,
+        "photo_rows": list(rows), "photo_roll_deg": a.photo_roll, "max_dist_m": a.max_dist, "azimuth_filter": a.azimuth,
     }
     report["method_text"] = (
         f"Camera pose: the node's photo was matched (LoFTR) to {len(pairs)} frames of an RTK Pix4DCatch scan "

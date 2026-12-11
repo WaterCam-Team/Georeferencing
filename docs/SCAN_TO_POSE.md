@@ -142,6 +142,12 @@ What it needs beyond the usual inputs:
   frames facing that way: LoFTR takes several seconds per frame on a CPU.
 - `--photo-rows` limits matching to the part of the photo showing the far scene. Waves move
   between photos and match nothing real, so leave the water out.
+- `--photo-roll` (degrees, counterclockwise) turns the photo level before matching when the
+  unit is mounted with a large roll. The matched points are mapped back to the photo as
+  stored, so the solve, the report and the overlay all use the real photo. `--photo-rows`
+  still counts rows of the stored photo. To find the angle, turn the photo by eye until the
+  horizon or the tree trunks look level, or match one frame at a few angles 30 deg apart and
+  keep the one with the most consistent matches.
 - It prints the scan's points above the camera point by height: the ground, then the tree or
   pole, then the unit. Use it to check `--height-above-point` (and whether the RTK point is on
   the ground at all).
@@ -171,7 +177,9 @@ for the manifest from the report.
   there are no targets: confirm hits by eye.
 - **LoFTR is not rotation invariant.** Pix4DCatch stores portrait frames sideways (EXIF
   orientation 6); matched as stored they gave a handful of matches, turned upright
-  hundreds per frame (Dec 2026). SIFT is rotation invariant but found no real matches between
+  hundreds per frame (Dec 2026). The same holds for the node photo: a node photo that
+  needed turning about 60 deg to look level gave at most 7 consistent matches per frame; turned by
+  `--photo-roll` 115 on the best frame (Dec 2026). SIFT is rotation invariant but found no real matches between
   a soft, near-infrared-tinted node photo and the crisp phone frames of bare winter trees.
 - **Check where the RTK points are.** On a tree mount the "mount" points may be on the
   ground at its foot: scan_to_pose's ground ring (0.3-0.8 m around the camera) then picks up

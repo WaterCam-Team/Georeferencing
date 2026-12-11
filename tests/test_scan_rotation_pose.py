@@ -13,8 +13,9 @@ from pyproj import CRS, Transformer
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
-from scan_rotation_pose import (angle_errors, kabsch, photo_bearings, scan_bearings, solve_rotation,  # noqa: E402
-                                upright, upright_to_stored, warp_frame)
+from scan_rotation_pose import (angle_errors, kabsch, match_frames, photo_bearings, roll_image,  # noqa: E402
+                                scan_bearings, solve_rotation, unroll_points, upright, upright_to_stored,
+                                warp_frame)
 from scan_to_pose import angles, grid_to_enu  # noqa: E402
 from ufonet_geo.geometry import build_rotation_matrix  # noqa: E402
 
@@ -133,3 +134,72 @@ def test_outputs_outside_private_are_refused(monkeypatch, tmp_path):
                                       "--camera-lon", "-76", "--unit-id", "U", "--out-dir", str(tmp_path)])
     with pytest.raises(SystemExit, match="private"):
         srp.main()
+
+
+@pytest.mark.parametrize("deg", [60.0, -45.0, 90.0, 170.0])
+def test_roll_image_puts_a_dot_where_the_affine_says_and_maps_it_back(deg):
+    img = np.zeros((240, 320), np.uint8)
+    x, y = 250, 60
+    cv2.circle(img, (x, y), 3, 255, -1)
+    turned, M = roll_image(img, deg)
+    assert turned.size > 0
+    ys, xs = np.nonzero(turned > 128)
+    seen = np.array([xs.mean(), ys.mean()])
+    expect = M[:, :2] @ [x, y] + M[:, 2]
+    assert np.allclose(seen, expect, atol=1.0)
+    back, inside = unroll_points(seen[None], M, img.shape)
+    assert inside.all() and np.allclose(back[0], [x, y], atol=1.0)
+    _, outside = unroll_points(np.array([[0.0, 0.0]]), M, img.shape)   # a corner of the canvas
+    assert not outside.any()
+
+
+def _dots(shape, pts):
+    """Dots whose gray level (60, 70, ...) is their index, so a matcher can find each one."""
+    img = np.zeros(shape, np.uint8)
+    for i, (x, y) in enumerate(pts):
+        cv2.circle(img, (int(round(x)), int(round(y))), 4, 60 + 10 * i, -1)
+    return img
+
+
+def _find_dots(img, n):
+    """Each blob's index from its brightest pixel (a turned image blends the dot edges with the
+    background, so edge pixels take other dots' levels); its center from the whole blob."""
+    out = np.full((n, 2), np.nan)
+    count, labels = cv2.connectedComponents((img > 20).astype(np.uint8))
+    for lab in range(1, count):
+        ys, xs = np.nonzero(labels == lab)
+        i = int(round((int(img[ys, xs].max()) - 60) / 10))
+        if 0 <= i < n and len(xs) >= 5:
+            out[i] = xs.mean(), ys.mean()
+    return out
+
+
+def test_match_frames_with_photo_roll_returns_points_in_the_stored_photo(tmp_path):
+    """The matcher sees a level (turned) photo; the returned points must be in the stored photo."""
+    rng = np.random.default_rng(3)
+    n = 18
+    P = np.column_stack([rng.uniform(60, 580, n), rng.uniform(60, 420, n)])   # in the stored photo
+    photo = _dots((480, 640), P)
+    Q = P * 0.9 + [30.0, 20.0]                                                  # same dots in the frame
+    (tmp_path / "images").mkdir()
+    cv2.imwrite(str(tmp_path / "images" / "Image_000001.jpg"), np.zeros((480, 640), np.uint8))
+    roll = 60.0
+    seen_shapes = []
+
+    def fake_match(a, b):
+        seen_shapes.append(a.shape)
+        k0 = _find_dots(a, n)
+        ok = ~np.isnan(k0[:, 0])
+        return k0[ok], Q[ok], np.ones(ok.sum())
+
+    Kp = np.array([[1400.0, 0, 320], [0, 1400.0, 240], [0, 0, 1]])
+    intr = (1400.0, 320.0, 240.0, 640)
+    frames = [("Image_000001.jpg", None, None, np.eye(3))]
+    pairs = match_frames(photo, Kp, np.zeros(5), tmp_path, frames, intr, [0], (0.0, 1.0), fake_match,
+                         min_inliers=8, log=lambda *_: None, photo_roll=roll)
+    assert seen_shapes and seen_shapes[0] != photo.shape        # the matcher got the turned photo
+    assert len(pairs) == 1
+    k0 = pairs[0][3]
+    assert len(k0) >= 15
+    d = np.linalg.norm(k0[:, None] - P[None], axis=2).min(axis=1)
+    assert d.max() < 1.5                                        # back in stored-photo pixels
