@@ -169,10 +169,10 @@ def unroll_points(pts: np.ndarray, M: np.ndarray, shape):
     return back, inside
 
 
-def pairs_photo_roll(saved, flag: float) -> float:
+def pairs_photo_roll(saved) -> float:
     """The roll that reused pairs (a loaded scan_rotation_pairs npz) were matched with; files
-    from before --photo-roll existed hold none, so the flag is kept for them."""
-    return float(saved["photo_roll"]) if "photo_roll" in saved else float(flag)
+    from before --photo-roll existed hold none and were matched unturned (0)."""
+    return float(saved["photo_roll"]) if "photo_roll" in saved else 0.0
 
 
 def exif_orientation(path: Path) -> int:
@@ -391,7 +391,9 @@ def main():
     photo_roll = a.photo_roll
     if a.from_pairs:
         z = np.load(a.from_pairs)
-        photo_roll = pairs_photo_roll(z, a.photo_roll)   # the roll the pairs were matched with
+        photo_roll = pairs_photo_roll(z)   # the roll the pairs were matched with
+        if a.photo_roll and a.photo_roll != photo_roll:
+            print(f"note: --photo-roll {a.photo_roll:g} ignored; {a.from_pairs} was matched with {photo_roll:g}")
         if "frame_step" in z and (int(z["frame_step"]) != a.frame_step or int(z["n_frames"]) != len(frames)):
             raise SystemExit(f"{a.from_pairs} was made with --frame-step {int(z['frame_step'])} "
                              f"({int(z['n_frames'])} frames); use the same --scan and --frame-step")

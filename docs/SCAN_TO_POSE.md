@@ -180,8 +180,9 @@ for the manifest from the report.
   orientation 6); matched as stored they gave a handful of matches, turned upright
   hundreds per frame (Dec 2026). The same holds for the node photo: a node photo that
   needed turning about 60 deg to look level gave at most 7 consistent matches per frame;
-  turned level with `--photo-roll`, 115 on the best frame (Dec 2026). SIFT is rotation invariant but found no real matches between
-  a soft, near-infrared-tinted node photo and the crisp phone frames of bare winter trees.
+  turned level with `--photo-roll`, 115 on the best frame (Dec 2026). SIFT is rotation
+  invariant but found no real matches between a soft, near-infrared-tinted node photo and
+  the crisp phone frames of bare winter trees.
 - **Check where the RTK points are.** On a tree mount the "mount" points may be on the
   ground at its foot: scan_to_pose's ground ring (0.3-0.8 m around the camera) then picks up
   the tree and the unit, and the mount height comes out wrong (negative, in one case). Look

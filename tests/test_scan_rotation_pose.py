@@ -219,8 +219,8 @@ def test_reused_pairs_report_the_roll_they_were_matched_with(tmp_path):
     f = tmp_path / "pairs.npz"
     np.savez(f, photo_dirs=np.zeros((3, 3)), photo_roll=60.0)
     with np.load(f) as z:
-        assert pairs_photo_roll(z, 0.0) == 60.0          # not the re-run's default flag
+        assert pairs_photo_roll(z) == 60.0
     old = tmp_path / "old.npz"
     np.savez(old, photo_dirs=np.zeros((3, 3)))
     with np.load(old) as z:
-        assert pairs_photo_roll(z, 15.0) == 15.0         # older files: keep the flag
+        assert pairs_photo_roll(z) == 0.0                # older files were matched unturned
