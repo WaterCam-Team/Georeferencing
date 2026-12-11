@@ -169,6 +169,12 @@ def unroll_points(pts: np.ndarray, M: np.ndarray, shape):
     return back, inside
 
 
+def pairs_photo_roll(saved, flag: float) -> float:
+    """The roll that reused pairs (a loaded scan_rotation_pairs npz) were matched with; files
+    from before --photo-roll existed hold none, so the flag is kept for them."""
+    return float(saved["photo_roll"]) if "photo_roll" in saved else float(flag)
+
+
 def exif_orientation(path: Path) -> int:
     from PIL import Image
     try:
@@ -382,8 +388,10 @@ def main():
         raise SystemExit(f"can't read {a.photo}")
     if list(photo.shape[1::-1]) != list(cal.get("img_size", photo.shape[1::-1])):
         raise SystemExit(f"photo is {photo.shape[1]}x{photo.shape[0]}, calibration is {cal['img_size']}")
+    photo_roll = a.photo_roll
     if a.from_pairs:
         z = np.load(a.from_pairs)
+        photo_roll = pairs_photo_roll(z, a.photo_roll)   # the roll the pairs were matched with
         if "frame_step" in z and (int(z["frame_step"]) != a.frame_step or int(z["n_frames"]) != len(frames)):
             raise SystemExit(f"{a.from_pairs} was made with --frame-step {int(z['frame_step'])} "
                              f"({int(z['n_frames'])} frames); use the same --scan and --frame-step")
@@ -444,7 +452,7 @@ def main():
                          "roll_deg": None if math.isnan(sd[2]) else float(sd[2]), "position_m": None},
         "per_frame": [{"frame": frames[p[0]][0], "inliers": p[1], "heading_deg": p[2], "pitch_deg": p[3],
                        "roll_deg": p[4]} for p in per],
-        "photo_rows": list(rows), "photo_roll_deg": a.photo_roll, "max_dist_m": a.max_dist, "azimuth_filter": a.azimuth,
+        "photo_rows": list(rows), "photo_roll_deg": photo_roll, "max_dist_m": a.max_dist, "azimuth_filter": a.azimuth,
     }
     report["method_text"] = (
         f"Camera pose: the node's photo was matched (LoFTR) to {len(pairs)} frames of an RTK Pix4DCatch scan "
@@ -508,7 +516,7 @@ def main():
     json.dump(pose_config, open(a.out_dir / f"pose_config_{tag}.json", "w"), indent=2)
     json.dump(report, open(a.out_dir / f"scan_pose_report_{tag}.json", "w"), indent=2, default=float)
     np.savez(a.out_dir / f"scan_rotation_pairs_{tag}.npz", photo_dirs=B, scene_dirs=W, frame=fid, inliers=inl,
-             frame_step=a.frame_step, n_frames=len(frames))
+             frame_step=a.frame_step, n_frames=len(frames), photo_roll=photo_roll)
     print(f"wrote {a.out_dir}/pose_config_{tag}.json and scan_pose_report_{tag}.json; next: scan_survey_package.py")
 
 

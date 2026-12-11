@@ -13,9 +13,9 @@ from pyproj import CRS, Transformer
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
-from scan_rotation_pose import (angle_errors, kabsch, match_frames, photo_bearings, roll_image,  # noqa: E402
-                                scan_bearings, solve_rotation, unroll_points, upright, upright_to_stored,
-                                warp_frame)
+from scan_rotation_pose import (angle_errors, kabsch, match_frames, pairs_photo_roll,  # noqa: E402
+                                photo_bearings, roll_image, scan_bearings, solve_rotation, unroll_points,
+                                upright, upright_to_stored, warp_frame)
 from scan_to_pose import angles, grid_to_enu  # noqa: E402
 from ufonet_geo.geometry import build_rotation_matrix  # noqa: E402
 
@@ -153,11 +153,20 @@ def test_roll_image_puts_a_dot_where_the_affine_says_and_maps_it_back(deg):
     assert not outside.any()
 
 
+def test_positive_roll_turns_counterclockwise_on_screen():
+    img = np.zeros((201, 201), np.uint8)
+    cv2.circle(img, (180, 100), 3, 255, -1)              # right of center
+    turned, _ = roll_image(img, 90.0)
+    ys, xs = np.nonzero(turned > 128)
+    cy, cx = (turned.shape[0] - 1) / 2, (turned.shape[1] - 1) / 2
+    assert ys.mean() < cy - 60 and abs(xs.mean() - cx) < 3   # now above center
+
+
 def _dots(shape, pts):
     """Dots whose gray level (60, 70, ...) is their index, so a matcher can find each one."""
     img = np.zeros(shape, np.uint8)
     for i, (x, y) in enumerate(pts):
-        cv2.circle(img, (int(round(x)), int(round(y))), 4, 60 + 10 * i, -1)
+        cv2.circle(img, (int(round(x)), int(round(y))), 7, 60 + 10 * i, -1)
     return img
 
 
@@ -177,8 +186,9 @@ def _find_dots(img, n):
 def test_match_frames_with_photo_roll_returns_points_in_the_stored_photo(tmp_path):
     """The matcher sees a level (turned) photo; the returned points must be in the stored photo."""
     rng = np.random.default_rng(3)
-    n = 18
-    P = np.column_stack([rng.uniform(60, 580, n), rng.uniform(60, 420, n)])   # in the stored photo
+    gx, gy = np.meshgrid(np.linspace(80, 560, 6), np.linspace(170, 420, 3))   # spaced: no dots touch
+    P = np.column_stack([gx.ravel(), gy.ravel()]) + rng.uniform(-8, 8, (18, 2))  # stored photo, below row 120
+    n = len(P)
     photo = _dots((480, 640), P)
     Q = P * 0.9 + [30.0, 20.0]                                                  # same dots in the frame
     (tmp_path / "images").mkdir()
@@ -193,13 +203,24 @@ def test_match_frames_with_photo_roll_returns_points_in_the_stored_photo(tmp_pat
         return k0[ok], Q[ok], np.ones(ok.sum())
 
     Kp = np.array([[1400.0, 0, 320], [0, 1400.0, 240], [0, 0, 1]])
-    intr = (1400.0, 320.0, 240.0, 640)
+    intr = (700.0, 320.0, 240.0, 640)        # photo scaled by 0.5 before matching (s0 != 1)
     frames = [("Image_000001.jpg", None, None, np.eye(3))]
-    pairs = match_frames(photo, Kp, np.zeros(5), tmp_path, frames, intr, [0], (0.0, 1.0), fake_match,
+    pairs = match_frames(photo, Kp, np.zeros(5), tmp_path, frames, intr, [0], (0.25, 1.0), fake_match,
                          min_inliers=8, log=lambda *_: None, photo_roll=roll)
-    assert seen_shapes and seen_shapes[0] != photo.shape        # the matcher got the turned photo
+    assert seen_shapes and seen_shapes[0] != (180, 320)          # the matcher got the turned band
     assert len(pairs) == 1
     k0 = pairs[0][3]
     assert len(k0) >= 15
     d = np.linalg.norm(k0[:, None] - P[None], axis=2).min(axis=1)
-    assert d.max() < 1.5                                        # back in stored-photo pixels
+    assert d.max() < 2.5                                        # back in stored-photo pixels (r0, s0 applied)
+
+
+def test_reused_pairs_report_the_roll_they_were_matched_with(tmp_path):
+    f = tmp_path / "pairs.npz"
+    np.savez(f, photo_dirs=np.zeros((3, 3)), photo_roll=60.0)
+    with np.load(f) as z:
+        assert pairs_photo_roll(z, 0.0) == 60.0          # not the re-run's default flag
+    old = tmp_path / "old.npz"
+    np.savez(old, photo_dirs=np.zeros((3, 3)))
+    with np.load(old) as z:
+        assert pairs_photo_roll(z, 15.0) == 15.0         # older files: keep the flag
