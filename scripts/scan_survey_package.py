@@ -202,6 +202,25 @@ def lookup_rows(cal, pose, mount, max_range, dem_path=None):
     return (float(np.nanmin(L.v)), float(np.nanmax(L.v)), float(ok.sum() * L.res_m ** 2)) if ok.any() else None
 
 
+WATER_SOURCES = {
+    "surveyed": ("surveyed", "Water surface: surveyed."),
+    "estimated": ("estimated, not measured",
+                  "Water surface: estimated, not measured; water edges move by about 2-3x its height error "
+                  "a few meters out."),
+    "given": ("given, source not recorded",
+              "Water surface: given with --water-height; its source was not recorded."),
+}
+SCAN_WATER = ("the lowest scan returns in the camera's view",
+              "Water surface height: LiDAR over shallow clear water can return the bed, so the surface may be "
+              "a few cm higher than drawn; water edges move by about 2-3x that error a few meters out.")
+
+
+def water_texts(height_given: bool, source: str = "given") -> tuple:
+    """(ground note, accuracy line) for the water plane: from the scan, or --water-height
+    labeled by --water-source. Only a height marked surveyed is called surveyed."""
+    return WATER_SOURCES[source] if height_given else SCAN_WATER
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
@@ -219,6 +238,8 @@ def main():
     ap.add_argument("--out-dir", required=True, type=Path, help="under private/; files go to <out-dir>/import")
     ap.add_argument("--dem-id", type=int, help="the uploaded DEM's API id: use it as the ground model")
     ap.add_argument("--water-height", type=float, help="water surface, orthometric m (default: from the scan)")
+    ap.add_argument("--water-source", choices=sorted(WATER_SOURCES), default="given",
+                    help="how --water-height was found, for the survey's notes (default: given)")
     ap.add_argument("--water-window", default="2,5", help="view range (m) for the scan water estimate")
     ap.add_argument("--radius", type=float, default=9.0, help="keep points within this of the camera (m)")
     ap.add_argument("--voxel", type=float, default=0.015, help="cloud voxel (m)")
@@ -257,7 +278,7 @@ def main():
     print("scan heights in view (m below camera): "
           + ", ".join(f"{k} {-v:.2f}" for k, v in low.items() if k != "n") + f"  ({low['n']:,} points)")
     water_h = a.water_height if a.water_height is not None else h0 + low["p5"]
-    water_src = "surveyed" if a.water_height is not None else "the lowest scan returns in the camera's view"
+    water_src, water_acc = water_texts(a.water_height is not None, a.water_source)
 
     # cloud, site image, photo
     georef = {"origin_lat": lat0, "origin_lon": lon0, "origin_h_m": h0,
@@ -335,9 +356,7 @@ def main():
                  f"Pose: {rep['inliers']} matched points, {rep['heldout_median_px']:.1f} px held-out median error; "
                  f"match noise {sd['heading_deg']:.2f} deg heading, {sd['pitch_deg']:.2f} deg pitch; the scan's own "
                  "registration limits it to about 1 deg.") + "\n"
-                + ("Water surface: surveyed." if a.water_height is not None else
-                   "Water surface height: LiDAR over shallow clear water can return the bed, so the surface may be "
-                   "a few cm higher than drawn; water edges move by about 2-3x that error a few meters out."))
+                + water_acc)
     manifest = {
         "device_id": a.device_id,
         "survey": {"name": a.name, "valid_from": a.valid_from, "valid_to": None, "base_pose": base,

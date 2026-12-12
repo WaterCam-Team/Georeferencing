@@ -112,6 +112,8 @@ that covers the water you care about and say so in the survey's notes.
 
 **The water plane** is `--water-height` (a surveyed waterline point, orthometric) or else the
 5th percentile of scan heights in the camera's view 2-5 m out (`--water-window`).
+Say how a given height was found with `--water-source surveyed|estimated|given` (default
+`given`); only `surveyed` is called surveyed in the survey's notes.
 
 ## 4. Checks (read the printout and the images)
 
