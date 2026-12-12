@@ -78,7 +78,7 @@ own yet; step 5 does it with the right ground model.
     --device-id <api device id> --unit-id <unit> --date <date> \
     --valid-from <YYYY-MM-DDTHH:MM:SS-05:00> --name "<site>, from <date> (RTK site scan)" \
     --session-id <site>-<unit>-scan-<date> --out-dir private/<visit> \
-    [--water-height <orthometric m>] [--lens-note "Lens: ..."]
+    [--water-height <orthometric m> --water-source surveyed|estimated] [--lens-note "Lens: ..."]
 ```
 
 About 2 minutes. It writes `private/<visit>/import/`:
@@ -110,10 +110,10 @@ and for a camera 2.2 m above the water a 2 cm water-height error moves it by abo
 30 m), so choose the smallest range
 that covers the water you care about and say so in the survey's notes.
 
-**The water plane** is `--water-height` (a surveyed waterline point, orthometric) or else the
+**The water plane** is `--water-height` (orthometric; best a surveyed waterline point) or else the
 5th percentile of scan heights in the camera's view 2-5 m out (`--water-window`).
 Say how a given height was found with `--water-source surveyed|estimated|given` (default
-`given`); only `surveyed` is called surveyed in the survey's notes.
+`given`); only `surveyed` is called surveyed in the survey's notes. It needs `--water-height`.
 
 ## 4. Checks (read the printout and the images)
 
@@ -175,4 +175,4 @@ terminal, so run it in a real terminal (not through a tool with no input).
 - **The lens calibration** in the manifest must be the node's own record's (the node
   undistorts its masks with that one); the API warns on an open survey if they differ.
 - **Water height from the scan is a lower bound** when the LiDAR saw the bed: survey a
-  waterline point next visit and re-import with `--water-height`.
+  waterline point next visit and re-import with `--water-height <m> --water-source surveyed`.

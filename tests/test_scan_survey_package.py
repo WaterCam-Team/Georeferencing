@@ -68,3 +68,12 @@ def test_water_texts_never_call_a_given_height_surveyed():
     assert water_texts(True)[0] == "given, source not recorded"
     assert water_texts(True, "surveyed") == ("surveyed", "Water surface: surveyed.")
     assert water_texts(False, "surveyed")[0] == "the lowest scan returns in the camera's view"
+
+
+def test_water_source_without_water_height_is_refused():
+    import pytest
+    from scan_survey_package import check_water_args
+    with pytest.raises(ValueError):
+        check_water_args(None, "surveyed")
+    check_water_args(83.7, "estimated")
+    check_water_args(None, None)
