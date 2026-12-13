@@ -58,3 +58,22 @@ def test_view_low_points_uses_the_heading_wedge():
     up = np.where(np.abs(((np.degrees(az) - 225 + 180) % 360) - 180) < 25, -2.0, -0.5)
     low = view_low_points(np.c_[r * np.sin(az), r * np.cos(az), up], 225.0)
     assert abs(low["p50"] + 2.0) < 1e-9
+
+
+def test_water_texts_never_call_a_given_height_surveyed():
+    from scan_survey_package import water_texts
+    for src in ("given", "estimated"):
+        note, acc = water_texts(True, src)
+        assert "surveyed" not in note and "surveyed" not in acc
+    assert water_texts(True)[0] == "given, source not recorded"
+    assert water_texts(True, "surveyed") == ("surveyed", "Water surface: surveyed.")
+    assert water_texts(False, "surveyed")[0] == "the lowest scan returns in the camera's view"
+
+
+def test_water_source_without_water_height_is_refused():
+    import pytest
+    from scan_survey_package import check_water_args
+    with pytest.raises(ValueError):
+        check_water_args(None, "surveyed")
+    check_water_args(83.7, "estimated")
+    check_water_args(None, None)
