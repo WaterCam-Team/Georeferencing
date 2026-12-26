@@ -122,6 +122,46 @@ def check_scan_gnss(scan, allow=False):
     return q
 
 
+def used_frames_gnss(scan, used):
+    """RTK fix of the scan frames a pose was built from: a frame counts as fixed when its horizontal
+    position sigma in opf_files/input_cameras.json is at most MAX_SIGMA_H_M. The whole-scan check
+    (check_scan_gnss) passes a scan that is fixed for only part of its readings; the matches can still
+    fall in the unfixed part, where a frame is about 1 m off. Missing or malformed sigmas count as not fixed."""
+    scan = Path(scan)
+    names = sorted({Path(str(u)).name for u in used})
+    sigma = {}
+    try:
+        opf = scan / "opf_files"
+        uri = {c["id"]: Path(str(c["uri"])).name for c in json.loads((opf / "camera_list.json").read_text())["cameras"]}
+        caps = json.loads((opf / "input_cameras.json").read_text())["captures"]
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        uri, caps = {}, []
+    for cap in caps if isinstance(caps, list) else []:
+        try:
+            h = max(float(cap["geolocation"]["sigmas"][0]), float(cap["geolocation"]["sigmas"][1]))
+            ids = [c["id"] for c in cap.get("cameras", [])]
+        except (KeyError, TypeError, ValueError, IndexError, OverflowError, AttributeError):
+            continue
+        for i in ids:
+            if i in uri and math.isfinite(h):
+                sigma[uri[i]] = h
+    bad = [n for n in names if not sigma.get(n, math.inf) <= MAX_SIGMA_H_M]
+    return {"used_frames": len(names), "used_frames_without_fix": len(bad), "frames_without_fix": bad[:20]}
+
+
+def report_used_frames(scan, used, gnss, allow=False):
+    """Add the used-frame fix status to the scan_gnss summary and print it. Returns False when a used
+    frame has no fix and allow is not set: the caller then writes no pose config."""
+    gnss.update(used_frames_gnss(scan, used))
+    bad, n = gnss["used_frames_without_fix"], gnss["used_frames"]
+    print(f"scan frames behind the pose: {n}, without an RTK fix: {bad}")
+    if not bad:
+        return True
+    print(f"WARNING: {bad} of the {n} scan frames behind this pose have no RTK fix (horizontal sigma over "
+          f"{MAX_SIGMA_H_M} m or missing): the pose can be meters off while its pixel errors look good.")
+    return allow
+
+
 def load_scan(scan, frame_step):
     opf = scan / "opf_files"
     inp = json.loads((opf / "input_cameras.json").read_text())
@@ -279,6 +319,7 @@ def main():
     print(f"{len(frames)} scan frames; matching ...")
     Q, P, per_frame = correspondences(photo, K, D, a.scan, frames, intr, max_depth=a.max_depth)
     print(f"{len(Q)} photo-scan correspondences from {len(per_frame)} frames")
+    frames_ok = report_used_frames(a.scan, [p[0] for p in per_frame if p[2]], gnss, a.allow_no_rtk_fix)
     if len(Q) < 12:
         raise SystemExit("too few matches: is the photo's view in the scan?")
     Rw2c, C, inl, (rv, tv, m) = pnp(P, Q, K, D)
@@ -347,9 +388,13 @@ def main():
     pose_config = {"mount_height_m": mount_h, "camera_lat": round(lat, 9), "camera_lon": round(lon, 9),
                    "heading_deg": round(heading, 2), "pitch_deg": round(pitch, 2), "roll_deg": round(roll, 2)}
     tag = f"{a.unit_id}_{a.date}"
-    json.dump(pose_config, open(out / f"pose_config_{tag}.json", "w"), indent=2)
+    if frames_ok:
+        json.dump(pose_config, open(out / f"pose_config_{tag}.json", "w"), indent=2)
     json.dump(report, open(out / f"scan_pose_report_{tag}.json", "w"), indent=2, default=float)
     np.savez(out / f"scan_pose_matches_{tag}.npz", pts2=Q, pts3_local=P, inliers=inl, shift=shift)
+    if not frames_ok:
+        raise SystemExit(f"no pose config written: scan frames behind the pose have no RTK fix (see {out}/"
+                         f"scan_pose_report_{tag}.json, scan_gnss). Use --allow-no-rtk-fix to write it anyway.")
 
     print(f"PnP inliers {len(inl)}/{len(Q)}, RMS {report['rms_px']:.2f} px, held-out median {report['heldout_median_px']:.2f} px, "
           f"photo coverage {report['inlier_photo_coverage'] * 100:.0f}%")

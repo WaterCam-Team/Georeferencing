@@ -108,6 +108,11 @@ the scan covers in the config's view, held fixed for every variant so scores com
   frame sigmas, print the fix status, and stop unless at least half the readings are
   `rtkFixed` and the median horizontal frame sigma is at most 0.10 m
   (`--allow-no-rtk-fix` runs anyway). The status goes into the report as `scan_gnss`.
+  A scan that passes can still be unfixed in part, and the matches can fall there. So after
+  matching, both scripts also check the frames the pose was built from (horizontal sigma at
+  most 0.10 m each). If any is not fixed, they write the report and the matches but no pose
+  config (`--allow-no-rtk-fix` writes it; the rotation script can rerun from its saved pairs
+  with `--from-pairs`).
 - The bootstrap spread (typically 0.1 deg, 1-2 cm) is the noise of the matches only.
 - The scan's own registration limits the real accuracy: Pix4DCatch frame orientation
   sigmas are about 1 deg and RTK positions 1-3 cm. Expect about +-1 deg in heading and

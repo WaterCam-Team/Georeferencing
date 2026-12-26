@@ -65,7 +65,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 from ufonet_geo.geometry import build_rotation_matrix  # noqa: E402
-from scan_to_pose import angles, check_scan_gnss, grid_to_enu, load_scan  # noqa: E402
+from scan_to_pose import angles, check_scan_gnss, grid_to_enu, load_scan, report_used_frames  # noqa: E402
 
 
 # --------------------------------------------------------------------------- geometry
@@ -420,6 +420,7 @@ def main():
     Rc2w, inl = solve_rotation(B, W, a.threshold_deg)
     err = np.degrees(angle_errors(Rc2w, B, W))
     heading, pitch, roll, rresid = angles(Rc2w.T, G2E)
+    frames_ok = report_used_frames(a.scan, [frames[i][0] for i in sorted(set(fid[inl]))], gnss, a.allow_no_rtk_fix)
     per = []
     for i in sorted(set(fid)):
         m = (fid == i) & inl
@@ -527,10 +528,14 @@ def main():
     tag = f"{a.unit_id}_{a.date}"
     pose_config = {"mount_height_m": mount_h, "camera_lat": round(lat, 9), "camera_lon": round(lon, 9),
                    "heading_deg": round(heading, 2), "pitch_deg": round(pitch, 2), "roll_deg": round(roll, 2)}
-    json.dump(pose_config, open(a.out_dir / f"pose_config_{tag}.json", "w"), indent=2)
+    if frames_ok:
+        json.dump(pose_config, open(a.out_dir / f"pose_config_{tag}.json", "w"), indent=2)
     json.dump(report, open(a.out_dir / f"scan_pose_report_{tag}.json", "w"), indent=2, default=float)
     np.savez(a.out_dir / f"scan_rotation_pairs_{tag}.npz", photo_dirs=B, scene_dirs=W, frame=fid, inliers=inl,
              frame_step=a.frame_step, n_frames=len(frames), photo_roll=photo_roll)
+    if not frames_ok:
+        raise SystemExit(f"no pose config written: scan frames behind the pose have no RTK fix (see the report's "
+                         f"scan_gnss). The pairs are saved: rerun with --from-pairs and --allow-no-rtk-fix to write it anyway.")
     print(f"wrote {a.out_dir}/pose_config_{tag}.json and scan_pose_report_{tag}.json; next: scan_survey_package.py")
 
 
