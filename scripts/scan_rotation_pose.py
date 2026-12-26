@@ -479,7 +479,8 @@ def main():
            "(this shows how well the frames agree, not the accuracy: an error shared by all frames, such as "
            "parallax from a near scene, does not show in it; in one test with surveyed markers the spread was "
            "0.1 to 0.5 deg and the aim 0.5 to 1.7 deg off); "
-           if len(per) > 1 else "one frame only, so no frame-to-frame spread; ")
+           if len(per) > 1 else "one frame only, so no frame-to-frame spread; " if per
+           else "no frame matched well enough on its own, so no frame-to-frame spread; ")
         + "the scan's own registration adds about 1 deg; check against surveyed points before quoting an accuracy. "
         "The camera position is as good as the RTK "
         "point's offset from the lens.")

@@ -110,11 +110,23 @@ def test_one_bad_capture_does_not_drop_the_sigma_test(tmp_path):
 
 
 def test_nan_sigmas_are_skipped(tmp_path):
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
     caps = [{"geolocation": {"sigmas": [0.02, 0.02, 0.05]}} for _ in range(3)]
     caps.append({"geolocation": {"sigmas": [float("nan"), 5.0, 1.0]}})
-    q = scan_gnss_quality(_caps(tmp_path, {"captures": caps}))
+    q = scan_gnss_quality(_caps(tmp_path / "a", {"captures": caps}))
     assert q["sigma_h_median_m"] == pytest.approx(0.02)
-    json.dumps(q, allow_nan=False)                     # the report must stay valid JSON
+    # a lone NaN capture: unknown, not a NaN median (the report must stay valid JSON)
+    q = scan_gnss_quality(_caps(tmp_path / "b", {"captures": [{"geolocation": {"sigmas": [float("nan"), 0.01, 1]}}]}))
+    assert q["sigma_h_median_m"] is None
+    json.dumps(q, allow_nan=False)
+
+
+def test_huge_sigma_is_skipped(tmp_path):
+    (tmp_path / "opf_files").mkdir()
+    (tmp_path / "opf_files" / "input_cameras.json").write_text(
+        '{"captures": [{"geolocation": {"sigmas": [1%s, 1, 1]}}]}' % ("0" * 400))
+    assert scan_gnss_quality(tmp_path)["sigma_h_median_m"] is None
 
 
 def test_missing_quality_column_is_unknown(tmp_path):

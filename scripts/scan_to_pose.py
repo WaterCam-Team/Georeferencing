@@ -88,7 +88,7 @@ def scan_gnss_quality(scan):
     for c in caps if isinstance(caps, list) else []:     # judge each capture alone: one bad one must not drop the test
         try:
             h = max(float(c["geolocation"]["sigmas"][0]), float(c["geolocation"]["sigmas"][1]))
-        except (KeyError, TypeError, ValueError, IndexError):
+        except (KeyError, TypeError, ValueError, IndexError, OverflowError):
             continue
         if math.isfinite(h):
             sig.append(h)
