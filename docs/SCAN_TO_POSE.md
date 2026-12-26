@@ -154,8 +154,13 @@ What it needs beyond the usual inputs:
   the ground at all).
 
 Read the output: thousands of direction pairs and a median residual well under 1 deg are
-normal; the **frame-to-frame spread** (a solve from each frame alone) is the honest accuracy
-figure, since nearby features carry parallax. The overlay sweep (averaged over the three
+normal. The **frame-to-frame spread** (a solve from each frame alone) shows how well the
+frames agree, not how accurate the pose is: an error shared by all frames, such as parallax
+from a scene that is too near, does not show in it. In one test with surveyed markers, where
+the scene ended about 12 m away, the spread was 0.1 deg heading, 0.2 pitch and 0.5 roll,
+but the angles differed from the full 3D scan pose by 0.5, 1.0 and 1.7 deg, and the markers
+landed 0.5 m RMS off. Check the result against surveyed points before quoting an accuracy.
+The overlay sweep (averaged over the three
 nearest well-matched frames) must peak at `+0.0` in every row, or within that spread, and in
 the checkerboard image the shoreline and tree line must run straight across the
 squares. Then run `scan_survey_package.py` as usual: it takes the method and accuracy text
