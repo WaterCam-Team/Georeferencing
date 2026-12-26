@@ -320,6 +320,7 @@ def main():
                     help="reuse the direction pairs a previous run saved (scan_rotation_pairs_*.npz) instead of "
                          "matching again; use the same --scan and --frame-step")
     a = ap.parse_args()
+    gnss = check_scan_gnss(a.scan, a.allow_no_rtk_fix)   # first: a scan without a fix is meters off
 
     private = (ROOT / "private").resolve()
     for p in [a.out_dir] + ([a.overlay] if a.overlay else []):
@@ -332,7 +333,6 @@ def main():
         raise SystemExit("--photo-rows takes two fractions, e.g. 0,0.5 (top half), first < second")
     match = None if a.from_pairs else make_matcher()   # fails fast if kornia or its weights are missing
 
-    gnss = check_scan_gnss(a.scan, a.allow_no_rtk_fix)
     frames, intr, shift, crs = load_scan(a.scan, a.frame_step)
     to_grid = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
     point_h = None
@@ -475,12 +475,12 @@ def main():
         + ". Checked by warping scan frames into the photo.")
     report["accuracy_text"] = (
         f"Pose: {int(inl.sum())} matched directions, {np.median(err[inl]):.2f} deg median residual; "
-        + (f"frame-to-frame spread {sd[0]:.1f} deg heading, {sd[1]:.1f} deg pitch, {sd[2]:.1f} deg roll; "
+        + (f"frame-to-frame spread {sd[0]:.1f} deg heading, {sd[1]:.1f} deg pitch, {sd[2]:.1f} deg roll "
+           "(this shows how well the frames agree, not the accuracy: an error shared by all frames, such as "
+           "parallax from a near scene, does not show in it; in one test with surveyed markers the spread was "
+           "0.1 to 0.5 deg and the aim 0.5 to 1.7 deg off); "
            if len(per) > 1 else "one frame only, so no frame-to-frame spread; ")
-        + 
-        "the spread shows how well the frames agree, not the accuracy: an error shared by all frames, such as "
-        "parallax from a near scene, does not show in it (in one test with surveyed markers the spread was "
-        "0.1 to 0.5 deg and the aim 0.5 to 1.7 deg off); the scan's own registration adds about 1 deg. "
+        + "the scan's own registration adds about 1 deg; check against surveyed points before quoting an accuracy. "
         "The camera position is as good as the RTK "
         "point's offset from the lens.")
 

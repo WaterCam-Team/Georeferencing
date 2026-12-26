@@ -68,24 +68,33 @@ def scan_gnss_quality(scan):
     q = {"readings": 0, "counts": {}, "fixed_fraction": None, "sigma_h_median_m": None}
     gps = scan / "geolocations" / "rtkGPS.csv"
     if gps.exists():
-        with open(gps, newline="") as f:
-            rows = list(csv.DictReader(f))
+        with open(gps, newline="", encoding="utf-8-sig") as f:
+            reader = csv.DictReader(f)
+            rows = list(reader)
+            has_col = "qualityIndicator" in (reader.fieldnames or [])
         counts = {}
         for r in rows:
             k = (r.get("qualityIndicator") or "?").strip() or "?"
             counts[k] = counts.get(k, 0) + 1
         q["readings"] = len(rows)
         q["counts"] = counts
-        if rows:
+        if rows and has_col:                             # no column: unknown, not 0% fixed
             q["fixed_fraction"] = counts.get("rtkFixed", 0) / len(rows)
     try:
         caps = json.loads((scan / "opf_files" / "input_cameras.json").read_text())["captures"]
-        sig = sorted(max(float(c["geolocation"]["sigmas"][0]), float(c["geolocation"]["sigmas"][1]))
-                     for c in caps if "sigmas" in c.get("geolocation", {}))
-        if sig:
-            q["sigma_h_median_m"] = sig[len(sig) // 2]
-    except (OSError, KeyError, ValueError, IndexError):
-        pass
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        caps = []
+    sig = []
+    for c in caps if isinstance(caps, list) else []:     # judge each capture alone: one bad one must not drop the test
+        try:
+            h = max(float(c["geolocation"]["sigmas"][0]), float(c["geolocation"]["sigmas"][1]))
+        except (KeyError, TypeError, ValueError, IndexError):
+            continue
+        if math.isfinite(h):
+            sig.append(h)
+    if sig:
+        sig.sort()
+        q["sigma_h_median_m"] = sig[len(sig) // 2]
     tests = []
     if q["fixed_fraction"] is not None:
         tests.append(q["fixed_fraction"] >= MIN_FIXED_FRACTION)
@@ -250,6 +259,7 @@ def main():
     ap.add_argument("--allow-no-rtk-fix", action="store_true",
                     help="run even if the scan's GNSS was not RTK-fixed (the pose may be meters off)")
     a = ap.parse_args()
+    gnss = check_scan_gnss(a.scan, a.allow_no_rtk_fix)   # first: a scan without a fix is meters off
 
     out = a.out_dir.resolve()
     if not str(out).startswith(str((ROOT / "private").resolve()) + os.sep):
@@ -265,7 +275,6 @@ def main():
     if cal.get("img_size") and list(photo.shape[::-1]) != list(cal["img_size"]):
         raise SystemExit(f"photo is {photo.shape[::-1]} but the calibration is for {cal['img_size']}")
 
-    gnss = check_scan_gnss(a.scan, a.allow_no_rtk_fix)
     frames, intr, shift, crs = load_scan(a.scan, a.frame_step)
     print(f"{len(frames)} scan frames; matching ...")
     Q, P, per_frame = correspondences(photo, K, D, a.scan, frames, intr, max_depth=a.max_depth)
