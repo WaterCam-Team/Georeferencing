@@ -55,6 +55,18 @@ MIN_FIXED_FRACTION = 0.5      # share of the scan's GNSS readings (rtkGPS.csv) t
 MAX_SIGMA_H_M = 0.10          # largest median horizontal sigma of the frames (OPF)
 
 
+def _sigma_h(capture):
+    """Horizontal position sigma of one OPF capture (the larger of its x and y sigmas), or None if
+    either is missing, not a number, NaN, infinite or negative."""
+    try:
+        sx, sy = (float(capture["geolocation"]["sigmas"][k]) for k in (0, 1))
+    except (KeyError, TypeError, ValueError, IndexError, OverflowError):
+        return None
+    if not (math.isfinite(sx) and math.isfinite(sy) and sx >= 0 and sy >= 0):
+        return None
+    return max(sx, sy)
+
+
 def scan_gnss_quality(scan):
     """RTK fix status of a Pix4DCatch scan: counts of the quality indicator in
     geolocations/rtkGPS.csv (if present) and the frames' median horizontal sigma (OPF).
@@ -86,11 +98,8 @@ def scan_gnss_quality(scan):
         caps = []
     sig = []
     for c in caps if isinstance(caps, list) else []:     # judge each capture alone: one bad one must not drop the test
-        try:
-            h = max(float(c["geolocation"]["sigmas"][0]), float(c["geolocation"]["sigmas"][1]))
-        except (KeyError, TypeError, ValueError, IndexError, OverflowError):
-            continue
-        if math.isfinite(h):
+        h = _sigma_h(c)
+        if h is not None:
             sig.append(h)
     if sig:
         sig.sort()
@@ -137,14 +146,18 @@ def used_frames_gnss(scan, used):
     except (OSError, ValueError, KeyError, TypeError, IndexError):
         uri, caps = {}, []
     for cap in caps if isinstance(caps, list) else []:
+        h = _sigma_h(cap)
         try:
-            h = max(float(cap["geolocation"]["sigmas"][0]), float(cap["geolocation"]["sigmas"][1]))
             ids = [c["id"] for c in cap.get("cameras", [])]
-        except (KeyError, TypeError, ValueError, IndexError, OverflowError, AttributeError):
+        except (TypeError, KeyError, AttributeError):
             continue
         for i in ids:
-            if i in uri and math.isfinite(h):
-                sigma[uri[i]] = h
+            try:
+                name = uri.get(i)
+            except TypeError:                            # an id that cannot be a key
+                continue
+            if name is not None and h is not None:
+                sigma[name] = h
     bad = [n for n in names if not sigma.get(n, math.inf) <= MAX_SIGMA_H_M]
     return {"used_frames": len(names), "used_frames_without_fix": len(bad), "frames_without_fix": bad[:20]}
 
@@ -158,7 +171,8 @@ def report_used_frames(scan, used, gnss, allow=False):
     if not bad:
         return True
     print(f"WARNING: {bad} of the {n} scan frames behind this pose have no RTK fix (horizontal sigma over "
-          f"{MAX_SIGMA_H_M} m or missing): the pose can be meters off while its pixel errors look good.")
+          f"{MAX_SIGMA_H_M} m or missing). Such a frame can be about 1 m off, which can move a pose by meters or "
+          "turn its aim by degrees while its pixel errors look good.")
     return allow
 
 

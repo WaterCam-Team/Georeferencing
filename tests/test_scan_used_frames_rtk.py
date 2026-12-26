@@ -60,3 +60,18 @@ def test_report_used_frames_updates_summary_and_blocks_unless_allowed(tmp_path, 
     assert g["used_frames_without_fix"] == 1 and "WARNING" in capsys.readouterr().out
     assert report_used_frames(s, ["Image_1.jpg"], {}, allow=True) is True
     json.dumps(g, allow_nan=False)
+
+
+@pytest.mark.parametrize("sig", [[0.02, float("nan"), 0.1], [float("nan"), 0.02, 0.1], [0.02, -1.0, 0.1], [0.02, float("inf"), 1]])
+def test_bad_sigma_component_is_not_fixed(tmp_path, sig):
+    s = _scan(tmp_path, [0.02])
+    (s / "opf_files" / "input_cameras.json").write_text(json.dumps({"captures": [{"cameras": [{"id": 0}], "geolocation": {"sigmas": sig}}]}))
+    assert used_frames_gnss(s, ["Image_0.jpg"])["used_frames_without_fix"] == 1
+
+
+def test_unhashable_camera_id_does_not_crash(tmp_path):
+    s = _scan(tmp_path, [0.02])
+    (s / "opf_files" / "input_cameras.json").write_text(json.dumps({"captures": [
+        {"cameras": [{"id": [0]}], "geolocation": {"sigmas": [0.02, 0.02, 0.05]}},
+        {"cameras": [{"id": 0}], "geolocation": {"sigmas": [0.02, 0.02, 0.05]}}]}))
+    assert used_frames_gnss(s, ["Image_0.jpg"])["used_frames_without_fix"] == 0
