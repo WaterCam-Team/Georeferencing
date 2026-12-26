@@ -51,6 +51,77 @@ from ufonet_geo.geometry import build_rotation_matrix, latlon_to_enu  # noqa: E4
 from pix4d_to_las_dem import _depth_pointcloud, _rotation_opf  # noqa: E402
 
 
+MIN_FIXED_FRACTION = 0.5      # share of the scan's GNSS readings (rtkGPS.csv) that must be RTK-fixed
+MAX_SIGMA_H_M = 0.10          # largest median horizontal sigma of the frames (OPF)
+
+
+def scan_gnss_quality(scan):
+    """RTK fix status of a Pix4DCatch scan: counts of the quality indicator in
+    geolocations/rtkGPS.csv (if present) and the frames' median horizontal sigma (OPF).
+
+    A scan made without an RTK fix (autonomous or plain differential GNSS, about 1 m)
+    still gives frames that agree with each other and poses that reproject well, but the
+    whole scan is shifted by meters: on 2026-07-15 such a scan gave poses 2.4 to 4.2 m off
+    with at most 2.3 px held-out error. Nothing in the pose itself shows it, so check here.
+    """
+    scan = Path(scan)
+    q = {"readings": 0, "counts": {}, "fixed_fraction": None, "sigma_h_median_m": None}
+    gps = scan / "geolocations" / "rtkGPS.csv"
+    if gps.exists():
+        with open(gps, newline="", encoding="utf-8-sig") as f:
+            reader = csv.DictReader(f)
+            rows = list(reader)
+            has_col = "qualityIndicator" in (reader.fieldnames or [])
+        counts = {}
+        for r in rows:
+            k = (r.get("qualityIndicator") or "?").strip() or "?"
+            counts[k] = counts.get(k, 0) + 1
+        q["readings"] = len(rows)
+        q["counts"] = counts
+        if rows and has_col:                             # no column: unknown, not 0% fixed
+            q["fixed_fraction"] = counts.get("rtkFixed", 0) / len(rows)
+    try:
+        caps = json.loads((scan / "opf_files" / "input_cameras.json").read_text())["captures"]
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        caps = []
+    sig = []
+    for c in caps if isinstance(caps, list) else []:     # judge each capture alone: one bad one must not drop the test
+        try:
+            h = max(float(c["geolocation"]["sigmas"][0]), float(c["geolocation"]["sigmas"][1]))
+        except (KeyError, TypeError, ValueError, IndexError, OverflowError):
+            continue
+        if math.isfinite(h):
+            sig.append(h)
+    if sig:
+        sig.sort()
+        q["sigma_h_median_m"] = sig[len(sig) // 2]
+    tests = []
+    if q["fixed_fraction"] is not None:
+        tests.append(q["fixed_fraction"] >= MIN_FIXED_FRACTION)
+    if q["sigma_h_median_m"] is not None:
+        tests.append(q["sigma_h_median_m"] <= MAX_SIGMA_H_M)
+    q["ok"] = all(tests) if tests else None             # None: nothing to judge by
+    return q
+
+
+def check_scan_gnss(scan, allow=False):
+    """Print the scan's fix status; stop unless it is RTK-fixed or allow is set. Returns the summary."""
+    q = scan_gnss_quality(scan)
+    frac = "n/a" if q["fixed_fraction"] is None else f"{q['fixed_fraction'] * 100:.0f}%"
+    sig = "n/a" if q["sigma_h_median_m"] is None else f"{q['sigma_h_median_m']:.3f} m"
+    print(f"scan GNSS: {q['readings']} readings {q['counts']}, RTK-fixed {frac}, median horizontal sigma {sig}")
+    if q["ok"] is None:
+        print("WARNING: no rtkGPS.csv and no frame sigmas: the scan's RTK fix status is unknown")
+    elif not q["ok"]:
+        msg = (f"the scan is not RTK-fixed (need at least {MIN_FIXED_FRACTION * 100:.0f}% fixed readings and a "
+               f"median horizontal frame sigma of at most {MAX_SIGMA_H_M} m). A pose from it can look right "
+               "and still be meters off.")
+        if not allow:
+            raise SystemExit(msg + " Use --allow-no-rtk-fix to run anyway.")
+        print("WARNING: " + msg)
+    return q
+
+
 def load_scan(scan, frame_step):
     opf = scan / "opf_files"
     inp = json.loads((opf / "input_cameras.json").read_text())
@@ -185,7 +256,10 @@ def main():
     ap.add_argument("--check-csv", type=Path, help="RTK CSV (Name, Latitude, Longitude, Ellipsoidal height)")
     ap.add_argument("--check-point", default="CAM", help="point in --check-csv to compare the camera with")
     ap.add_argument("--date", default=date.today().isoformat(), help="survey date for the file names")
+    ap.add_argument("--allow-no-rtk-fix", action="store_true",
+                    help="run even if the scan's GNSS was not RTK-fixed (the pose may be meters off)")
     a = ap.parse_args()
+    gnss = check_scan_gnss(a.scan, a.allow_no_rtk_fix)   # first: a scan without a fix is meters off
 
     out = a.out_dir.resolve()
     if not str(out).startswith(str((ROOT / "private").resolve()) + os.sep):
@@ -245,6 +319,7 @@ def main():
     hull = cv2.convexHull(Qi.astype(np.float32))
     report = {
         "unit_id": a.unit_id, "photo": str(a.photo), "scan": str(a.scan), "calibration": str(a.calibration),
+        "scan_gnss": gnss,
         "camera_lat": lat, "camera_lon": lon, "camera_alt_ellipsoid_m": float(C_utm[2]),
         "heading_deg": heading, "pitch_deg": pitch, "roll_deg": roll, "roll_fit_residual": float(rresid),
         "meridian_convergence_deg": gamma, "ground_at_base_ellipsoid_m": ground, "mount_height_m": mount_h,
