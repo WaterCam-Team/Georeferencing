@@ -15,7 +15,8 @@ the same direction. So this script solves only the camera's ROTATION:
   3. turns every match into a pair of directions: the node camera's (from K, D) and the
      scene's (from the frame's RTK pose in the OPF files);
   4. finds the one rotation that maps the first set onto the second (Kabsch inside
-     RANSAC), and the spread of per-frame solves as an accuracy check;
+     RANSAC), and the spread of per-frame solves (a consistency check, not an accuracy:
+     an error shared by every frame does not show in it);
   5. takes the camera POSITION from an RTK point (--camera-csv/--camera-point) or
      --camera-lat/--camera-lon, and its height from --camera-alt or from the RTK
      point's height plus --height-above-point (it prints the scan's vertical profile
@@ -25,7 +26,10 @@ the same direction. So this script solves only the camera's ROTATION:
      sweep: a scan frame warped into the photo through the solved rotation alone.
 
 Accuracy: matches on things a few meters away carry parallax (frame-to-camera offset /
-distance), which the frame-to-frame spread shows. Use frames taken close to the camera
+distance). Much of it is shared by every frame, so the frame-to-frame spread does not show
+it: in one test with surveyed markers and a scene ending about 12 m away, the spread was
+0.1 to 0.5 deg but the aim was 0.5 to 1.7 deg off the full 3D scan pose (markers 0.5 m RMS
+off). Check against surveyed points before quoting an accuracy. Use frames taken close to the camera
 (--max-dist), and restrict the photo to the far scene with --photo-rows when the near
 part is water (waves move between photos and match nothing real). A photo from a unit
 mounted with a large roll matches poorly as it is (LoFTR is not rotation invariant either):
@@ -61,7 +65,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 from ufonet_geo.geometry import build_rotation_matrix  # noqa: E402
-from scan_to_pose import angles, grid_to_enu, load_scan  # noqa: E402
+from scan_to_pose import angles, check_scan_gnss, grid_to_enu, load_scan  # noqa: E402
 
 
 # --------------------------------------------------------------------------- geometry
@@ -297,6 +301,8 @@ def main():
                          "ground, 0 if it was taken at the lens")
     ap.add_argument("--unit-id", required=True)
     ap.add_argument("--date", default=date.today().isoformat())
+    ap.add_argument("--allow-no-rtk-fix", action="store_true",
+                    help="run even if the scan's GNSS was not RTK-fixed (the aim may be degrees off)")
     ap.add_argument("--out-dir", required=True, type=Path, help="under private/")
     ap.add_argument("--max-dist", type=float, default=2.0, help="use frames within this of the camera (m)")
     ap.add_argument("--azimuth", type=float, help="only frames facing within --azimuth-tol of this (deg true)")
@@ -326,6 +332,7 @@ def main():
         raise SystemExit("--photo-rows takes two fractions, e.g. 0,0.5 (top half), first < second")
     match = None if a.from_pairs else make_matcher()   # fails fast if kornia or its weights are missing
 
+    gnss = check_scan_gnss(a.scan, a.allow_no_rtk_fix)
     frames, intr, shift, crs = load_scan(a.scan, a.frame_step)
     to_grid = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
     point_h = None
@@ -436,6 +443,7 @@ def main():
     mount_h = a.height_above_point
     report = {
         "method": "rotation", "unit_id": a.unit_id, "photo": str(a.photo), "scan": str(a.scan),
+        "scan_gnss": gnss,
         "calibration": str(a.calibration),
         "camera_lat": lat, "camera_lon": lon, "camera_alt_ellipsoid_m": float(cam_alt),
         "camera_point": a.camera_point, "camera_point_height_ellipsoid_m": point_h,
@@ -470,7 +478,10 @@ def main():
         + (f"frame-to-frame spread {sd[0]:.1f} deg heading, {sd[1]:.1f} deg pitch, {sd[2]:.1f} deg roll; "
            if len(per) > 1 else "one frame only, so no frame-to-frame spread; ")
         + 
-        "the scan's own registration limits it to about 1 deg. The camera position is as good as the RTK "
+        "the spread shows how well the frames agree, not the accuracy: an error shared by all frames, such as "
+        "parallax from a near scene, does not show in it (in one test with surveyed markers the spread was "
+        "0.1 to 0.5 deg and the aim 0.5 to 1.7 deg off); the scan's own registration adds about 1 deg. "
+        "The camera position is as good as the RTK "
         "point's offset from the lens.")
 
     if a.overlay and not per:

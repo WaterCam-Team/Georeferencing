@@ -101,6 +101,13 @@ the scan covers in the config's view, held fixed for every variant so scores com
 
 ## Accuracy
 
+- The scan must have an RTK fix. A scan made with plain GNSS (autonomous or differential,
+  about 1 m) still gives frames that agree with each other and a pose that reprojects
+  well, but the whole scan is shifted: in one test such a pose was 2.4 to 4.2 m off with at
+  most 2.3 px held-out error. Both pose scripts read `geolocations/rtkGPS.csv` and the
+  frame sigmas, print the fix status, and stop unless at least half the readings are
+  `rtkFixed` and the median horizontal frame sigma is at most 0.10 m
+  (`--allow-no-rtk-fix` runs anyway). The status goes into the report as `scan_gnss`.
 - The bootstrap spread (typically 0.1 deg, 1-2 cm) is the noise of the matches only.
 - The scan's own registration limits the real accuracy: Pix4DCatch frame orientation
   sigmas are about 1 deg and RTK positions 1-3 cm. Expect about +-1 deg in heading and
