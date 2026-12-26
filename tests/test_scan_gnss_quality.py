@@ -151,3 +151,11 @@ def test_main_stops_on_an_unfixed_scan_before_anything_else(tmp_path, monkeypatc
                         + (["--camera-alt", "100"] if module == "scan_rotation_pose" else []))
     with pytest.raises(SystemExit, match="not RTK-fixed"):
         mod.main()
+
+
+def test_nan_in_second_sigma_is_skipped(tmp_path):
+    # max(0.02, nan) is 0.02: a capture with a NaN component must not count as a good sigma
+    (tmp_path / "opf_files").mkdir()
+    (tmp_path / "opf_files" / "input_cameras.json").write_text(json.dumps(
+        {"captures": [{"geolocation": {"sigmas": [0.02, float("nan"), 1]}}]}))
+    assert scan_gnss_quality(tmp_path)["sigma_h_median_m"] is None

@@ -55,6 +55,18 @@ MIN_FIXED_FRACTION = 0.5      # share of the scan's GNSS readings (rtkGPS.csv) t
 MAX_SIGMA_H_M = 0.10          # largest median horizontal sigma of the frames (OPF)
 
 
+def _sigma_h(capture):
+    """Horizontal position sigma of one OPF capture (the larger of its x and y sigmas), or None if
+    either is missing, not a number, NaN, infinite or negative."""
+    try:
+        sx, sy = (float(capture["geolocation"]["sigmas"][k]) for k in (0, 1))
+    except (KeyError, TypeError, ValueError, IndexError, OverflowError):
+        return None
+    if not (math.isfinite(sx) and math.isfinite(sy) and sx >= 0 and sy >= 0):
+        return None
+    return max(sx, sy)
+
+
 def scan_gnss_quality(scan):
     """RTK fix status of a Pix4DCatch scan: counts of the quality indicator in
     geolocations/rtkGPS.csv (if present) and the frames' median horizontal sigma (OPF).
@@ -86,11 +98,8 @@ def scan_gnss_quality(scan):
         caps = []
     sig = []
     for c in caps if isinstance(caps, list) else []:     # judge each capture alone: one bad one must not drop the test
-        try:
-            h = max(float(c["geolocation"]["sigmas"][0]), float(c["geolocation"]["sigmas"][1]))
-        except (KeyError, TypeError, ValueError, IndexError, OverflowError):
-            continue
-        if math.isfinite(h):
+        h = _sigma_h(c)
+        if h is not None:
             sig.append(h)
     if sig:
         sig.sort()
@@ -120,6 +129,51 @@ def check_scan_gnss(scan, allow=False):
             raise SystemExit(msg + " Use --allow-no-rtk-fix to run anyway.")
         print("WARNING: " + msg)
     return q
+
+
+def used_frames_gnss(scan, used):
+    """RTK fix of the scan frames a pose was built from: a frame counts as fixed when its horizontal
+    position sigma in opf_files/input_cameras.json is at most MAX_SIGMA_H_M. The whole-scan check
+    (check_scan_gnss) passes a scan that is fixed for only part of its readings; the matches can still
+    fall in the unfixed part, where a frame is about 1 m off. Missing or malformed sigmas count as not fixed."""
+    scan = Path(scan)
+    names = sorted({Path(str(u)).name for u in used})
+    sigma = {}
+    try:
+        opf = scan / "opf_files"
+        uri = {c["id"]: Path(str(c["uri"])).name for c in json.loads((opf / "camera_list.json").read_text())["cameras"]}
+        caps = json.loads((opf / "input_cameras.json").read_text())["captures"]
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        uri, caps = {}, []
+    for cap in caps if isinstance(caps, list) else []:
+        h = _sigma_h(cap)
+        try:
+            ids = [c["id"] for c in cap.get("cameras", [])]
+        except (TypeError, KeyError, AttributeError):
+            continue
+        for i in ids:
+            try:
+                name = uri.get(i)
+            except TypeError:                            # an id that cannot be a key
+                continue
+            if name is not None and h is not None:
+                sigma[name] = h
+    bad = [n for n in names if not sigma.get(n, math.inf) <= MAX_SIGMA_H_M]
+    return {"used_frames": len(names), "used_frames_without_fix": len(bad), "frames_without_fix": bad[:20]}
+
+
+def report_used_frames(scan, used, gnss, allow=False):
+    """Add the used-frame fix status to the scan_gnss summary and print it. Returns False when a used
+    frame has no fix and allow is not set: the caller then writes no pose config."""
+    gnss.update(used_frames_gnss(scan, used))
+    bad, n = gnss["used_frames_without_fix"], gnss["used_frames"]
+    print(f"scan frames behind the pose: {n}, without an RTK fix: {bad}")
+    if not bad:
+        return True
+    print(f"WARNING: {bad} of the {n} scan frames behind this pose have no RTK fix (horizontal sigma over "
+          f"{MAX_SIGMA_H_M} m or missing). Such a frame can be about 1 m off, which can move a pose by meters or "
+          "turn its aim by degrees while its pixel errors look good.")
+    return allow
 
 
 def load_scan(scan, frame_step):
@@ -279,6 +333,7 @@ def main():
     print(f"{len(frames)} scan frames; matching ...")
     Q, P, per_frame = correspondences(photo, K, D, a.scan, frames, intr, max_depth=a.max_depth)
     print(f"{len(Q)} photo-scan correspondences from {len(per_frame)} frames")
+    frames_ok = report_used_frames(a.scan, [p[0] for p in per_frame if p[2]], gnss, a.allow_no_rtk_fix)
     if len(Q) < 12:
         raise SystemExit("too few matches: is the photo's view in the scan?")
     Rw2c, C, inl, (rv, tv, m) = pnp(P, Q, K, D)
@@ -347,9 +402,13 @@ def main():
     pose_config = {"mount_height_m": mount_h, "camera_lat": round(lat, 9), "camera_lon": round(lon, 9),
                    "heading_deg": round(heading, 2), "pitch_deg": round(pitch, 2), "roll_deg": round(roll, 2)}
     tag = f"{a.unit_id}_{a.date}"
-    json.dump(pose_config, open(out / f"pose_config_{tag}.json", "w"), indent=2)
+    if frames_ok:
+        json.dump(pose_config, open(out / f"pose_config_{tag}.json", "w"), indent=2)
     json.dump(report, open(out / f"scan_pose_report_{tag}.json", "w"), indent=2, default=float)
     np.savez(out / f"scan_pose_matches_{tag}.npz", pts2=Q, pts3_local=P, inliers=inl, shift=shift)
+    if not frames_ok:
+        raise SystemExit(f"no pose config written: scan frames behind the pose have no RTK fix (see {out}/"
+                         f"scan_pose_report_{tag}.json, scan_gnss). Use --allow-no-rtk-fix to write it anyway.")
 
     print(f"PnP inliers {len(inl)}/{len(Q)}, RMS {report['rms_px']:.2f} px, held-out median {report['heldout_median_px']:.2f} px, "
           f"photo coverage {report['inlier_photo_coverage'] * 100:.0f}%")
